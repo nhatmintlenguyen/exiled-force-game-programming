@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>asset-gen</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head><body style="margin:0;background:transparent">
+<script type="module">
+import * as THREE from 'three';
+import { buildHull, buildTurret } from '/src/models/tank.js';
+
+const BUILDERS = { 'tank-hull': buildHull, 'tank-turret': buildTurret };
+
+/**
+ * Render `count` khung, mỗi khung xoay thêm `stepDeg` độ theo chiều kim đồng hồ (theo hướng nhìn trong game).
+ * Trả về dataURL PNG của spritesheet nằm ngang (nền trong suốt).
+ */
+const LOGICAL = 32; // kích thước khung theo đơn vị logic của game
+window.renderSheet = ({ kind, frame, count, stepDeg, player = 1 }) => {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(frame, frame, false);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd8e6, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+  sun.position.set(-30, 60, -20); // ánh sáng từ góc trên trái của ảnh
+  scene.add(sun);
+
+  // Camera trực giao nhìn thẳng xuống: ảnh phải = +X, ảnh lên = -Z.
+  const half = LOGICAL / 2; // 32 đơn vị logic phủ kín khung, dù frame có bao nhiêu px
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 200);
+  cam.position.set(0, 100, 0);
+  cam.up.set(0, 0, -1);
+  cam.lookAt(0, 0, 0);
+
+  const model = BUILDERS[kind](THREE, player);
+  scene.add(model);
+
+  const sheet = document.createElement('canvas');
+  sheet.width = frame * count;
+  sheet.height = frame;
+  const ctx = sheet.getContext('2d');
+  for (let i = 0; i < count; i++) {
+    // nhìn từ trên xuống với ảnh lên = -Z, xoay quanh +Y một góc dương là ngược chiều kim đồng hồ trong ảnh,
+    // nên dùng góc âm để khớp chiều quay của Godot (dương = theo chiều kim đồng hồ).
+    model.rotation.y = -THREE.MathUtils.degToRad(i * stepDeg);
+    renderer.render(scene, cam);
+    ctx.drawImage(renderer.domElement, i * frame, 0);
+  }
+  return sheet.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

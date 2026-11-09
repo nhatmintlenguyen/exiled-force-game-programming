@@ -1,0 +1,37 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/player_tank.gd" id="1_tank"]
+[ext_resource type="Script" path="res://scripts/entities/tank_turret.gd" id="2_turret"]
+[ext_resource type="Script" path="res://scripts/components/movement_component.gd" id="3_move"]
+[ext_resource type="Script" path="res://scripts/components/weapon_controller.gd" id="4_weapon"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/tanks/m4_scrapper_hull_8dir.png" id="5_hull"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tanks/m4_scrapper_turret.png" id="6_turret"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(24, 24)
+
+[node name="PlayerTank" type="CharacterBody2D"]
+collision_mask = 48
+script = ExtResource("1_tank")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Hull" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("5_hull")
+hframes = 8
+
+[node name="Turret" type="Node2D" parent="."]
+script = ExtResource("2_turret")
+
+[node name="Sprite" type="Sprite2D" parent="Turret"]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6_turret")
+
+[node name="MovementComponent" type="Node" parent="."]
+script = ExtResource("3_move")
+
+[node name="WeaponController" type="Node" parent="."]
+script = ExtResource("4_weapon")

@@ -1,0 +1,29 @@
+class_name Constants
+extends RefCounted
+## Hằng số game, lấy từ docs/GAME_SPEC.md (GDD mục 4 đến 6).
+
+const VIEWPORT_SIZE := Vector2(640, 360)
+const TILE_SIZE := 20
+
+# Xe người chơi M-4 Scrapper
+const TANK_SPEED := 200.0          # px/s, chuẩn hóa 8 hướng
+const TURRET_SLEW_DEG := 720.0     # độ/s
+const SHELL_SPEED := 450.0         # px/s
+const FIRE_INTERVAL := 0.25        # giây giữa hai phát bắn
+const BARREL_LENGTH := 14.0        # px, từ tâm tháp pháo tới đầu nòng
+
+# Lớp va chạm vật lý 2D (giá trị bit; trùng tên lớp trong project.godot)
+const LAYER_PLAYER_TANK := 1 << 0
+const LAYER_ENEMY_TANK := 1 << 1
+const LAYER_PLAYER_BULLET := 1 << 2
+const LAYER_ENEMY_BULLET := 1 << 3
+const LAYER_SOLID_WALL := 1 << 4
+const LAYER_BREAK_WALL := 1 << 5
+
+# Bảng màu sáng (GDD mục 7)
+const COLOR_FLOOR := Color("f4efe3")
+const COLOR_SOLID_WALL := Color("9fb3c8")
+const COLOR_BREAK_WALL := Color("f2b36b")
+const COLOR_OUTLINE := Color("26354a")
+const COLOR_PLAYER_BULLET := Color("1d5fe0")
+const COLOR_ENEMY_BULLET := Color("e5173f")

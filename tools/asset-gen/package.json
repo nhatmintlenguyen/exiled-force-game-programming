@@ -1,0 +1,15 @@
+{
+  "name": "exiled-force-asset-gen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sinh sprite xe tăng và robot cho Exiled Force bằng three.js (render từ trên xuống, 8 hướng, PNG nền trong suốt).",
+  "scripts": {
+    "render:tank": "node src/render.mjs tank"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "puppeteer-core": "^25.16.0",
+    "three": "^0.187.0"
+  }
+}

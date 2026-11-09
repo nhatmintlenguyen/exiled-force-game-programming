@@ -1,0 +1,15 @@
+# Godot
+.godot/
+*.translation
+.import/
+export_presets.cfg
+builds/
+
+# Node (tools/asset-gen)
+node_modules/
+tools/asset-gen/out/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
