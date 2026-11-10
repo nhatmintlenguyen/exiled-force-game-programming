@@ -5,7 +5,14 @@
   "type": "module",
   "description": "Sinh sprite xe tăng và robot cho Exiled Force bằng three.js (render từ trên xuống, 8 hướng, PNG nền trong suốt).",
   "scripts": {
-    "render:tank": "node src/render.mjs tank"
+    "render:tank": "node src/render.mjs tank",
+    "render:enemies": "node src/render.mjs enemies",
+    "render:boss": "node src/render.mjs boss",
+    "render:tiles": "node src/render.mjs tiles",
+    "render:fx": "node src/render.mjs fx",
+    "render:ui": "node src/render.mjs ui",
+    "render:all": "node src/render.mjs all",
+    "install:all": "node src/render.mjs all --install"
   },
   "license": "UNLICENSED",
   "dependencies": {

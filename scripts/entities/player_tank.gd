@@ -1,8 +1,5 @@
 class_name PlayerTank
 extends CharacterBody2D
-## Xe người chơi M-4 Scrapper. Sprite do tools/asset-gen (three.js) sinh ra:
-## thân xe 8 hướng (frame k = quay k*45 độ theo chiều kim đồng hồ), tháp pháo riêng.
-
 
 @onready var hull: Sprite2D = $Hull
 @onready var turret: TankTurret = $Turret

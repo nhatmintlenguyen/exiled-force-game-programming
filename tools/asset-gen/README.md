@@ -8,16 +8,35 @@ Mục tiêu (GDD mục 8.4, Procedural Sprite Pipeline):
 ## Dùng
 ```
 npm install
-npm run render:tank     # ghi out/m4_scrapper_{hull_8dir,turret}.png và bản P2 (xanh dương): thân xe 1024x128, tháp pháo 128x128
+npm run render:all      # render mọi sprite vào out/ (hoặc render:tank|enemies|boss|tiles|fx|ui)
+npm run install:all     # như trên, rồi chép vào assets/sprites/<nhóm>/
 ```
-Cần Chrome/Chromium (đặt `CHROME_PATH` nếu không phải `/usr/bin/google-chrome`). Script chạy một server HTTP cục bộ, mở `src/page.html` bằng Chrome headless (WebGL qua SwiftShader), render từng khung và lưu PNG.
+Sau khi chép, chạy `godot --headless --path . --import` ở thư mục gốc repo. Cần Chrome/Chromium (đặt `CHROME_PATH` nếu không phải `/usr/bin/google-chrome`). Script chạy một server HTTP cục bộ, mở `src/page.html` bằng Chrome headless (WebGL qua SwiftShader), render từng khung và lưu PNG.
+
+## Danh sách asset (4 px = 1 đơn vị logic)
+| Nhóm (`dest`) | File | Kích thước | Ghi chú |
+|---|---|---|---|
+| tanks | `m4_scrapper_{hull_8dir,turret}.png`, bản `p2_` | 1024x128 / 128x128 | Thân 8 hướng, tháp pháo riêng |
+| enemies | `stalker_8dir.png` | 1024x128 | 8 hướng; mắt đỏ + hai càng ở mũi, ba lô thuốc nổ vàng ở sau |
+| enemies | `stalker_walk_8dir_2f.png` | 2048x128 | 8 hướng x 2 nhịp chân; hai khung của mỗi hướng nằm liền nhau |
+| enemies | `guncarrier_8dir.png` | 1024x128 | 8 hướng; bệ súng ba nòng xòe ±30° ở mũi |
+| enemies | `sniper_strider_8dir.png` | 1024x128 | 8 hướng; nòng dài, thấu kính đỏ |
+| enemies | `colossal_fortress.png`, `colossal_fortress_vent.png` | 512x384 | Một ảnh tĩnh, nòng chính hướng xuống; bản vent: lõi lộ sáng |
+| environment | `wall_solid.png`, `wall_break.png` | 80x80 | Viền navy nằm trong ô, ghép thấy ranh từng ô 20x20 |
+| environment | `floor_panel.png` | 80x80 | Ô sàn kem sáng lặp 20x20, đường ghép/chốt đủ nhạt để không lấn đạn |
+| projectiles | `shell_player.png`, `shell_enemy.png`, `shell_sniper_pierce.png` | 64x64 | Mũi hướng +X; màu phẳng đúng #1D5FE0 / #E5173F |
+| projectiles | `bomb_2f.png` | 128x64 | 2 khung: thường, nhấp nháy đỏ |
+| fx | `explosion_small_6f.png`, `explosion_large_6f.png` | 384x64, 3840x640 | 6 khung; bản lớn vừa khít bán kính nổ 80 |
+| ui | `icon_{health,ammo,dash,bomb,radar}.png` | 64x64 | Icon HUD nền trong suốt, hiển thị 16x16 |
+| ui | `handler_vane.png` | 256x256 | Chân dung relief 64x64: mũ sĩ quan, tai nghe vô tuyến, nét mặt lạnh |
 
 ## Cấu trúc
 - `src/palette.js`: bảng màu sáng chung (khớp GDD mục 7).
-- `src/models/tank.js`: model xe (thân xe, tháp pháo) từ khối cơ bản, có viền (inverted hull). Quy ước: mặt trước hướng +X, 1 đơn vị = 1 đơn vị logic của game.
-- `src/page.html`: dựng cảnh, camera trực giao nhìn xuống, ghép spritesheet.
+- `src/models/common.js`: hàm dựng khối (hộp, trụ, khối vát, thanh) kèm viền (inverted hull).
+- `src/models/{tank,enemies,boss,tiles,fx,ui}.js`: từng nhóm model. Quy ước: mặt trước hướng +X, 1 đơn vị = 1 đơn vị logic.
+- `src/page.html`: dựng cảnh, camera trực giao nhìn xuống, ghép spritesheet (mô hình dựng lại ở mỗi khung).
 - `src/render.mjs`: server + Puppeteer, danh sách việc (`JOBS`).
 
-Thân xe có 8 khung, khung k quay k*45 độ theo chiều kim đồng hồ (khớp góc Godot). Tháp pháo là một ảnh duy nhất vì Godot tự xoay 360 độ. Màu xe P1 (xanh lá) và P2 (xanh dương) đã có sẵn: tham số `player` trong `JOBS`.
+Thân và địch có 8 khung, khung k quay k*45 độ theo chiều kim đồng hồ (khớp góc Godot). Tháp pháo là một ảnh duy nhất vì Godot tự xoay 360 độ. Màu xe P1 (xanh lá) và P2 (xanh dương): tham số `player` trong `JOBS`.
 
-Còn lại: model Stalker, Guncarrier, Sniper Strider, Colossal Fortress, tile tường.
+Decal báo trước AoE không phải asset tĩnh: vẽ bằng `_draw` trong Godot để đổi bán kính và phần đếm ngược theo thời gian.

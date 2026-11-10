@@ -5,18 +5,41 @@
 <script type="module">
 import * as THREE from 'three';
 import { buildHull, buildTurret } from '/src/models/tank.js';
+import { buildStalker, buildGuncarrier, buildSniper } from '/src/models/enemies.js';
+import { buildBoss } from '/src/models/boss.js';
+import { buildSolidWall, buildBreakWall, buildFloorTile } from '/src/models/tiles.js';
+import { buildShell, buildBomb, buildExplosion } from '/src/models/fx.js';
+import { buildHudIcon, buildHandlerPortrait } from '/src/models/ui.js';
 
-const BUILDERS = { 'tank-hull': buildHull, 'tank-turret': buildTurret };
+// Mỗi builder nhận (THREE, opts) với opts = { player, variant, frameIndex, count, half }.
+const BUILDERS = {
+  'tank-hull': (T, o) => buildHull(T, o.player),
+  'tank-turret': (T, o) => buildTurret(T, o.player),
+  stalker: buildStalker,
+  guncarrier: buildGuncarrier,
+  sniper: buildSniper,
+  boss: buildBoss,
+  'wall-solid': buildSolidWall,
+  'wall-break': buildBreakWall,
+  'floor-tile': buildFloorTile,
+  shell: buildShell,
+  bomb: buildBomb,
+  explosion: buildExplosion,
+  'hud-icon': buildHudIcon,
+  'handler-portrait': buildHandlerPortrait,
+};
 
 /**
  * Render `count` khung, mỗi khung xoay thêm `stepDeg` độ theo chiều kim đồng hồ (theo hướng nhìn trong game).
+ * Mô hình được dựng lại ở mỗi khung (để hoạt ảnh như vụ nổ đổi hình theo frameIndex).
+ * Khung rộng `frame` px, cao `frameH` px (mặc định bằng `frame`); 4 px = 1 đơn vị logic (lấy mẫu dư 4x).
  * Trả về dataURL PNG của spritesheet nằm ngang (nền trong suốt).
  */
-const LOGICAL = 32; // kích thước khung theo đơn vị logic của game
-window.renderSheet = ({ kind, frame, count, stepDeg, player = 1 }) => {
+const PX_PER_UNIT = 4;
+window.renderSheet = ({ kind, frame, frameH = frame, count, stepDeg = 0, player = 1, variant, animationFrames = 1 }) => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
-  renderer.setSize(frame, frame, false);
+  renderer.setSize(frame, frameH, false);
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
@@ -26,26 +49,30 @@ window.renderSheet = ({ kind, frame, count, stepDeg, player = 1 }) => {
   scene.add(sun);
 
   // Camera trực giao nhìn thẳng xuống: ảnh phải = +X, ảnh lên = -Z.
-  const half = LOGICAL / 2; // 32 đơn vị logic phủ kín khung, dù frame có bao nhiêu px
-  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 200);
+  const halfW = frame / PX_PER_UNIT / 2;
+  const halfH = frameH / PX_PER_UNIT / 2;
+  const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 200);
   cam.position.set(0, 100, 0);
   cam.up.set(0, 0, -1);
   cam.lookAt(0, 0, 0);
 
-  const model = BUILDERS[kind](THREE, player);
-  scene.add(model);
-
   const sheet = document.createElement('canvas');
   sheet.width = frame * count;
-  sheet.height = frame;
+  sheet.height = frameH;
   const ctx = sheet.getContext('2d');
   for (let i = 0; i < count; i++) {
+    const animationFrame = animationFrames > 1 ? i % animationFrames : undefined;
+    const directionFrame = Math.floor(i / animationFrames);
+    const model = BUILDERS[kind](THREE, { player, variant, frameIndex: i, directionFrame, animationFrame, count, half: halfW });
+    scene.add(model);
     // nhìn từ trên xuống với ảnh lên = -Z, xoay quanh +Y một góc dương là ngược chiều kim đồng hồ trong ảnh,
     // nên dùng góc âm để khớp chiều quay của Godot (dương = theo chiều kim đồng hồ).
-    model.rotation.y = -THREE.MathUtils.degToRad(i * stepDeg);
+    model.rotation.y = -THREE.MathUtils.degToRad(directionFrame * stepDeg);
     renderer.render(scene, cam);
     ctx.drawImage(renderer.domElement, i * frame, 0);
+    scene.remove(model);
   }
+  renderer.dispose();
   return sheet.toDataURL('image/png');
 };
 window.ready = true;

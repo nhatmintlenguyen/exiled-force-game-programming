@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 18
+const EXPECTED_CHECKS := 24
 
 var _failures: int = 0
 var _checks: int = 0
@@ -28,6 +28,7 @@ func _ready() -> void:
 	_test_f01_normalized_velocity()
 	_test_f02_turret_rotation()
 	_test_hull_frames()
+	_test_sprite_assets()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
@@ -52,6 +53,52 @@ func _test_hull_frames() -> void:
 		ok = ok and PlayerTank.hull_frame_for(deg_to_rad(45.0 * k)) == k
 	_check(ok, "8 hướng 0°, 45°, ..., 315° ứng với frame 0 đến 7")
 	_check(PlayerTank.hull_frame_for(deg_to_rad(-45.0)) == 7 and PlayerTank.hull_frame_for(deg_to_rad(358.0)) == 0, "góc âm và gần 360° quay vòng đúng")
+
+## Kích thước sprite (px) theo docs/GAME_SPEC.md: 4 px = 1 đơn vị logic (lấy mẫu dư 4x).
+const SPRITE_SIZES := {
+	"res://assets/sprites/enemies/stalker_8dir.png": Vector2i(1024, 128),
+	"res://assets/sprites/enemies/stalker_walk_8dir_2f.png": Vector2i(2048, 128),
+	"res://assets/sprites/enemies/guncarrier_8dir.png": Vector2i(1024, 128),
+	"res://assets/sprites/enemies/sniper_strider_8dir.png": Vector2i(1024, 128),
+	"res://assets/sprites/enemies/colossal_fortress.png": Vector2i(512, 384),
+	"res://assets/sprites/enemies/colossal_fortress_vent.png": Vector2i(512, 384),
+	"res://assets/sprites/environment/wall_solid.png": Vector2i(80, 80),
+	"res://assets/sprites/environment/wall_break.png": Vector2i(80, 80),
+	"res://assets/sprites/environment/floor_panel.png": Vector2i(80, 80),
+	"res://assets/sprites/projectiles/shell_player.png": Vector2i(64, 64),
+	"res://assets/sprites/projectiles/shell_enemy.png": Vector2i(64, 64),
+	"res://assets/sprites/projectiles/shell_sniper_pierce.png": Vector2i(64, 64),
+	"res://assets/sprites/projectiles/bomb_2f.png": Vector2i(128, 64),
+	"res://assets/sprites/fx/explosion_small_6f.png": Vector2i(384, 64),
+	"res://assets/sprites/fx/explosion_large_6f.png": Vector2i(3840, 640),
+	"res://assets/sprites/ui/icon_health.png": Vector2i(64, 64),
+	"res://assets/sprites/ui/icon_ammo.png": Vector2i(64, 64),
+	"res://assets/sprites/ui/icon_dash.png": Vector2i(64, 64),
+	"res://assets/sprites/ui/icon_bomb.png": Vector2i(64, 64),
+	"res://assets/sprites/ui/icon_radar.png": Vector2i(64, 64),
+	"res://assets/sprites/ui/handler_vane.png": Vector2i(256, 256),
+}
+
+func _test_sprite_assets() -> void:
+	print("Sprite: asset do tools/asset-gen tạo")
+	var missing: Array[String] = []
+	var wrong_size: Array[String] = []
+	for path: String in SPRITE_SIZES:
+		var tex := load(path) as Texture2D
+		if tex == null:
+			missing.append(path)
+		elif Vector2i(tex.get_size()) != SPRITE_SIZES[path]:
+			wrong_size.append("%s (%s, kỳ vọng %s)" % [path, tex.get_size(), SPRITE_SIZES[path]])
+	_check(missing.is_empty(), "nạp được cả %d sprite (thiếu: %s)" % [SPRITE_SIZES.size(), missing])
+	_check(wrong_size.is_empty(), "kích thước đúng quy ước 4 px mỗi đơn vị (sai: %s)" % [wrong_size])
+	var gait_tex := load("res://assets/sprites/enemies/stalker_walk_8dir_2f.png") as Texture2D
+	var gait_image := gait_tex.get_image() if gait_tex != null else null
+	var gait_frames_differ := false
+	if gait_image != null:
+		var gait_a := gait_image.get_region(Rect2i(0, 0, 128, 128))
+		var gait_b := gait_image.get_region(Rect2i(128, 0, 128, 128))
+		gait_frames_differ = gait_a.get_data() != gait_b.get_data()
+	_check(gait_frames_differ, "hai nhịp chân Stalker của cùng một hướng khác nhau")
 
 func _test_f02_turret_rotation() -> void:
 	print("F-02: tháp pháo xoay mượt, độc lập")
@@ -78,9 +125,12 @@ func _physics_process(_delta: float) -> void:
 		_check(fired, "try_fire bắn được khi hết thời gian chờ")
 		_check(not _player.weapon.try_fire(_shell_start, _player.turret.aim_direction()), "không bắn được ngay lần hai (giãn cách 0,25 s)")
 		_shell = ObjectPoolManager.active_projectiles[0]
+		var projectile_layer := _arena.get_node("ProjectileLayer") as Node2D
+		_check(_shell.get_parent() == projectile_layer, "đạn đang bay nằm trong ProjectileLayer của màn")
+		_check(projectile_layer.z_index > (_arena.get_node("Floor") as Control).z_index, "ProjectileLayer được vẽ trên Floor")
 		var expected := Vector2.from_angle(_fire_angle) * Constants.SHELL_SPEED
 		_check(_shell.velocity.distance_to(expected) < 0.01, "đạn bay dọc trục nòng với vận tốc %.0f px/s" % Constants.SHELL_SPEED)
-	elif _frame == 13:
+	elif _frame == 14:
 		var dist := _shell.global_position.distance_to(_shell_start)
 		var expected_dist := Constants.SHELL_SPEED * 10.0 / 60.0
 		_check(absf(dist - expected_dist) < 1.0, "sau 10 khung đạn đi %.1f px (kỳ vọng %.1f)" % [dist, expected_dist])
@@ -92,6 +142,7 @@ func _physics_process(_delta: float) -> void:
 		_check(ObjectPoolManager.active_projectiles.is_empty(), "đạn chạm tường thì được trả về pool")
 		var s2: Projectile = ObjectPoolManager.spawn_projectile(Vector2(100, 100), Vector2.RIGHT, Constants.SHELL_SPEED, true)
 		ObjectPoolManager.release(s2)
+		_check(s2.get_parent() == ObjectPoolManager, "đạn rảnh được trả về autoload để pool giữ qua scene")
 		var s3: Projectile = ObjectPoolManager.spawn_projectile(Vector2(100, 100), Vector2.RIGHT, Constants.SHELL_SPEED, true)
 		_check(s2 == s3, "pool tái dùng cùng một node đạn (không tạo mới)")
 		print("F-01 (thực tế): giữ W+D trên xe")

@@ -1,31 +1,7 @@
 // M-4 Scrapper dựng từ khối cơ bản, low-poly sáng với viền đậm.
 // Đơn vị: 1 đơn vị = 1 đơn vị logic của game (khung 32x32). Mặt trước hướng +X (góc 0 trong Godot), nhìn từ trên xuống (+Y).
 import { PALETTE } from '../palette.js';
-
-function mat(THREE, color) {
-  return new THREE.MeshLambertMaterial({ color, flatShading: true });
-}
-
-// Viền: bản sao của hình, vẽ mặt sau, phóng nhẹ (kỹ thuật "inverted hull").
-function outlined(THREE, mesh, thickness = 0.55) {
-  const g = new THREE.Group();
-  g.position.copy(mesh.position);
-  mesh.position.set(0, 0, 0);
-  g.add(mesh);
-  const o = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: PALETTE.outline, side: THREE.BackSide }));
-  mesh.geometry.computeBoundingBox();
-  const size = new THREE.Vector3();
-  mesh.geometry.boundingBox.getSize(size);
-  o.scale.set(1 + (2 * thickness) / size.x, 1 + (2 * thickness) / size.y, 1 + (2 * thickness) / size.z);
-  g.add(o);
-  return g;
-}
-
-function box(THREE, w, h, d, color, x = 0, y = 0, z = 0, line = true) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(THREE, color));
-  m.position.set(x, y, z);
-  return line ? outlined(THREE, m) : m;
-}
+import { mat, outlined, box } from './common.js';
 
 /** Màu theo người chơi: 1 hoặc 2. */
 function colors(player) {

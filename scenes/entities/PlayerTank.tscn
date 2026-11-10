@@ -1,37 +1,39 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bp83ymfjfkviy"]
 
 [ext_resource type="Script" path="res://scripts/entities/player_tank.gd" id="1_tank"]
 [ext_resource type="Script" path="res://scripts/entities/tank_turret.gd" id="2_turret"]
 [ext_resource type="Script" path="res://scripts/components/movement_component.gd" id="3_move"]
 [ext_resource type="Script" path="res://scripts/components/weapon_controller.gd" id="4_weapon"]
-
-[ext_resource type="Texture2D" path="res://assets/sprites/tanks/m4_scrapper_hull_8dir.png" id="5_hull"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tanks/m4_scrapper_turret.png" id="6_turret"]
+[ext_resource type="Texture2D" uid="uid://d3oqt272afnt4" path="res://assets/sprites/tanks/m4_scrapper_hull_8dir.png" id="5_hull"]
+[ext_resource type="Texture2D" uid="uid://cyd01ltt2twkg" path="res://assets/sprites/tanks/m4_scrapper_turret.png" id="6_turret"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(24, 24)
 
-[node name="PlayerTank" type="CharacterBody2D"]
+[node name="PlayerTank" type="CharacterBody2D" unique_id=1220572852]
 collision_mask = 48
 script = ExtResource("1_tank")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=548875305]
 shape = SubResource("RectangleShape2D_body")
 
-[node name="Hull" type="Sprite2D" parent="."]
+[node name="Hull" type="Sprite2D" parent="." unique_id=747813176]
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("5_hull")
 hframes = 8
 
-[node name="Turret" type="Node2D" parent="."]
+[node name="Turret" type="Node2D" parent="." unique_id=25810585]
 script = ExtResource("2_turret")
 
-[node name="Sprite" type="Sprite2D" parent="Turret"]
+[node name="Sprite" type="Sprite2D" parent="Turret" unique_id=261475026]
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("6_turret")
 
-[node name="MovementComponent" type="Node" parent="."]
+[node name="Muzzle" type="Marker2D" parent="Turret" unique_id=436854738]
+position = Vector2(14, 0)
+
+[node name="MovementComponent" type="Node" parent="." unique_id=1168672905]
 script = ExtResource("3_move")
 
-[node name="WeaponController" type="Node" parent="."]
+[node name="WeaponController" type="Node" parent="." unique_id=225357834]
 script = ExtResource("4_weapon")

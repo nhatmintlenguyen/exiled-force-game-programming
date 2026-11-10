@@ -3,7 +3,8 @@ extends Node2D
 ## Tháp pháo xoay độc lập với thân xe (F-02). Hình ảnh là Sprite2D con.
 
 @export var slew_deg_per_sec: float = Constants.TURRET_SLEW_DEG
-@export var barrel_length: float = Constants.BARREL_LENGTH
+
+@onready var muzzle: Marker2D = $Muzzle
 
 func aim_at(world_target: Vector2, delta: float) -> void:
 	var target_angle: float = (world_target - global_position).angle()
@@ -13,4 +14,4 @@ func aim_direction() -> Vector2:
 	return Vector2.from_angle(global_rotation)
 
 func muzzle_position() -> Vector2:
-	return global_position + aim_direction() * barrel_length
+	return muzzle.global_position

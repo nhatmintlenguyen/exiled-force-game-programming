@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bi3frgia3elqb"]
 
 [ext_resource type="PackedScene" path="res://scenes/entities/PlayerTank.tscn" id="1_player"]
 
@@ -20,109 +20,112 @@ size = Vector2(20, 120)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_PillarB"]
 size = Vector2(20, 120)
 
-[node name="TestArena" type="Node2D"]
+[node name="TestArena" type="Node2D" unique_id=992648479]
 
-[node name="Floor" type="ColorRect" parent="."]
+[node name="Floor" type="ColorRect" parent="." unique_id=522553790]
 offset_right = 640.0
 offset_bottom = 360.0
 color = Color(0.957, 0.937, 0.89, 1)
 
-[node name="Walls" type="Node2D" parent="."]
+[node name="ProjectileLayer" type="Node2D" parent="." groups=["projectile_layer"]]
+z_index = 20
 
-[node name="WallTop" type="StaticBody2D" parent="Walls"]
+[node name="Walls" type="Node2D" parent="." unique_id=864372980]
+
+[node name="WallTop" type="StaticBody2D" parent="Walls" unique_id=282630040]
 position = Vector2(320, 10)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallTop"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallTop" unique_id=1679741114]
 shape = SubResource("RectangleShape2D_WallTop")
 
-[node name="Visual" type="ColorRect" parent="Walls/WallTop"]
-offset_left = -320
-offset_top = -10
-offset_right = 320
-offset_bottom = 10
+[node name="Visual" type="ColorRect" parent="Walls/WallTop" unique_id=513678271]
+offset_left = -320.0
+offset_top = -10.0
+offset_right = 320.0
+offset_bottom = 10.0
 color = Color(0.624, 0.702, 0.784, 1)
 
-[node name="WallBottom" type="StaticBody2D" parent="Walls"]
+[node name="WallBottom" type="StaticBody2D" parent="Walls" unique_id=983688615]
 position = Vector2(320, 350)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallBottom"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallBottom" unique_id=1643991087]
 shape = SubResource("RectangleShape2D_WallBottom")
 
-[node name="Visual" type="ColorRect" parent="Walls/WallBottom"]
-offset_left = -320
-offset_top = -10
-offset_right = 320
-offset_bottom = 10
+[node name="Visual" type="ColorRect" parent="Walls/WallBottom" unique_id=309487990]
+offset_left = -320.0
+offset_top = -10.0
+offset_right = 320.0
+offset_bottom = 10.0
 color = Color(0.624, 0.702, 0.784, 1)
 
-[node name="WallLeft" type="StaticBody2D" parent="Walls"]
+[node name="WallLeft" type="StaticBody2D" parent="Walls" unique_id=786875351]
 position = Vector2(10, 180)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallLeft"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallLeft" unique_id=726224195]
 shape = SubResource("RectangleShape2D_WallLeft")
 
-[node name="Visual" type="ColorRect" parent="Walls/WallLeft"]
-offset_left = -10
-offset_top = -160
-offset_right = 10
-offset_bottom = 160
+[node name="Visual" type="ColorRect" parent="Walls/WallLeft" unique_id=583777605]
+offset_left = -10.0
+offset_top = -160.0
+offset_right = 10.0
+offset_bottom = 160.0
 color = Color(0.624, 0.702, 0.784, 1)
 
-[node name="WallRight" type="StaticBody2D" parent="Walls"]
+[node name="WallRight" type="StaticBody2D" parent="Walls" unique_id=2002773665]
 position = Vector2(630, 180)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallRight"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallRight" unique_id=993807849]
 shape = SubResource("RectangleShape2D_WallRight")
 
-[node name="Visual" type="ColorRect" parent="Walls/WallRight"]
-offset_left = -10
-offset_top = -160
-offset_right = 10
-offset_bottom = 160
+[node name="Visual" type="ColorRect" parent="Walls/WallRight" unique_id=1766929136]
+offset_left = -10.0
+offset_top = -160.0
+offset_right = 10.0
+offset_bottom = 160.0
 color = Color(0.624, 0.702, 0.784, 1)
 
-[node name="PillarA" type="StaticBody2D" parent="Walls"]
+[node name="PillarA" type="StaticBody2D" parent="Walls" unique_id=1705801802]
 position = Vector2(320, 110)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/PillarA"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/PillarA" unique_id=1692848632]
 shape = SubResource("RectangleShape2D_PillarA")
 
-[node name="Visual" type="ColorRect" parent="Walls/PillarA"]
-offset_left = -10
-offset_top = -60
-offset_right = 10
-offset_bottom = 60
+[node name="Visual" type="ColorRect" parent="Walls/PillarA" unique_id=1674487092]
+offset_left = -10.0
+offset_top = -60.0
+offset_right = 10.0
+offset_bottom = 60.0
 color = Color(0.624, 0.702, 0.784, 1)
 
-[node name="PillarB" type="StaticBody2D" parent="Walls"]
+[node name="PillarB" type="StaticBody2D" parent="Walls" unique_id=1785967572]
 position = Vector2(320, 250)
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/PillarB"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/PillarB" unique_id=54340513]
 shape = SubResource("RectangleShape2D_PillarB")
 
-[node name="Visual" type="ColorRect" parent="Walls/PillarB"]
-offset_left = -10
-offset_top = -60
-offset_right = 10
-offset_bottom = 60
+[node name="Visual" type="ColorRect" parent="Walls/PillarB" unique_id=587620354]
+offset_left = -10.0
+offset_top = -60.0
+offset_right = 10.0
+offset_bottom = 60.0
 color = Color(0.624, 0.702, 0.784, 1)
 
-[node name="PlayerTank" parent="." instance=ExtResource("1_player")]
-position = Vector2(100, 180)
+[node name="PlayerTank" parent="." unique_id=1355069130 instance=ExtResource("1_player")]
+position = Vector2(95, 179)
 
-[node name="Hint" type="Label" parent="."]
+[node name="Hint" type="Label" parent="." unique_id=1200609931]
 offset_left = 28.0
 offset_top = 22.0
 offset_right = 420.0
