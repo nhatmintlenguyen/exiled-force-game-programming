@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 44
+const EXPECTED_CHECKS := 50
 
 var _failures: int = 0
 var _checks: int = 0
@@ -258,6 +258,48 @@ func _physics_process(_delta: float) -> void:
 		var full_bar := _arena.get_node("HUDLayer/DashStaminaHUD/Bar") as ProgressBar
 		_check(_player.dash.can_dash() and is_equal_approx(_player.dash.stamina_ratio(), 1.0) and absf(full_bar.value - 100.0) < 0.1,
 			"stamina đầy và Dash sẵn sàng lại sau 6 giây")
+	elif _frame == 600:
+		print("F-05: băng 4 viên và tự nạp")
+		_player.weapon.fire_interval = 0.0
+		var fired_remaining := 0
+		for i in 3:
+			if _player.weapon.try_fire(Vector2(400, 180), Vector2.RIGHT):
+				fired_remaining += 1
+		var blocked_fifth := not _player.weapon.try_fire(Vector2(400, 180), Vector2.RIGHT)
+		_check(fired_remaining == 3 and blocked_fifth,
+			"băng có đúng 4 viên: bắn nốt 3 viên sau phát đầu rồi khóa phát thứ 5")
+		_check(_player.weapon.ammo_count() == 0 and _player.weapon.is_reloading(),
+			"hết đạn bắt đầu tự nạp và khóa bắn")
+	elif _frame == 601:
+		var ammo_hud := _arena.get_node("HUDLayer/AmmoHUD")
+		var icons_empty := true
+		var shells_stand_upright := true
+		var previous_x := -1.0
+		for icon in ammo_hud.get_node("Shells").get_children():
+			var shell_icon := icon as TextureRect
+			icons_empty = icons_empty and shell_icon.modulate.a < 0.5
+			shells_stand_upright = shells_stand_upright \
+				and is_equal_approx(shell_icon.rotation, PI / 2.0) \
+				and is_equal_approx(shell_icon.position.y, 0.0) \
+				and shell_icon.position.x > previous_x
+			previous_x = shell_icon.position.x
+		var reload_bar := ammo_hud.get_node("ReloadBar") as ProgressBar
+		_check(icons_empty and shells_stand_upright and reload_bar.visible,
+			"HUD dựng đứng 4 sprite đạn theo hàng |||| và hiện tiến trình nạp")
+	elif _frame == 630:
+		var half_reload_bar := _arena.get_node("HUDLayer/AmmoHUD/ReloadBar") as ProgressBar
+		_check(_player.weapon.ammo_count() == 0 and absf(_player.weapon.reload_progress() - 0.5) < 0.02 and absf(half_reload_bar.value - 50.0) < 2.0,
+			"đạn vẫn khóa và thanh nạp đạt khoảng 50%% sau 0,5 giây")
+	elif _frame == 660:
+		var full_ammo_hud := _arena.get_node("HUDLayer/AmmoHUD")
+		var icons_full := true
+		for icon in full_ammo_hud.get_node("Shells").get_children():
+			icons_full = icons_full and (icon as TextureRect).modulate.a > 0.99
+		var finished_reload_bar := full_ammo_hud.get_node("ReloadBar") as ProgressBar
+		_check(_player.weapon.ammo_count() == Constants.MAGAZINE_SIZE and not _player.weapon.is_reloading() and _player.weapon.can_fire(),
+			"sau 1,0 giây băng tự nạp đủ 4 viên và mở khóa bắn")
+		_check(icons_full and not finished_reload_bar.visible,
+			"HUD hiện lại đủ 4 sprite đạn và ẩn thanh nạp")
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:

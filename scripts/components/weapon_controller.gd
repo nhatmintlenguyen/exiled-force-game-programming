@@ -4,19 +4,45 @@ extends Node
 
 @export var shell_speed: float = Constants.SHELL_SPEED
 @export var fire_interval: float = Constants.FIRE_INTERVAL
+@export var magazine_size: int = Constants.MAGAZINE_SIZE
+@export var reload_duration: float = Constants.RELOAD_DURATION
 
 var _cooldown: float = 0.0
+var _ammo: int = 0
+var _reload_remaining: float = 0.0
+
+func _ready() -> void:
+	_ammo = magazine_size
 
 func _physics_process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if is_reloading():
+		_reload_remaining -= delta
+		if _reload_remaining <= 0.000001:
+			_reload_remaining = 0.0
+			_ammo = magazine_size
 
 func can_fire() -> bool:
-	return _cooldown <= 0.0
+	return _cooldown <= 0.0 and _ammo > 0 and not is_reloading()
 
 ## Bắn một viên đạn từ `muzzle_pos` theo hướng `direction`. Trả về true nếu đã bắn.
 func try_fire(muzzle_pos: Vector2, direction: Vector2) -> bool:
 	if not can_fire():
 		return false
 	ObjectPoolManager.spawn_projectile(muzzle_pos, direction.normalized(), shell_speed, true)
+	_ammo -= 1
 	_cooldown = fire_interval
+	if _ammo == 0:
+		_reload_remaining = reload_duration
 	return true
+
+func ammo_count() -> int:
+	return _ammo
+
+func is_reloading() -> bool:
+	return _reload_remaining > 0.0
+
+func reload_progress() -> float:
+	if not is_reloading():
+		return 1.0
+	return clampf(1.0 - _reload_remaining / reload_duration, 0.0, 1.0)

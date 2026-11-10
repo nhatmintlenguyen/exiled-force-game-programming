@@ -13,6 +13,8 @@ const DASH_RECHARGE := 6.0         # giây hồi stamina tuyến tính từ 0 l�
 const TURRET_SLEW_DEG := 720.0     # độ/s
 const SHELL_SPEED := 450.0         # px/s
 const FIRE_INTERVAL := 0.25        # giây giữa hai phát bắn
+const MAGAZINE_SIZE := 4
+const RELOAD_DURATION := 1.0       # giây tự nạp đầy khi băng về 0
 const BARREL_LENGTH := 14.0        # px, từ tâm tháp pháo tới đầu nòng
 
 # Lớp va chạm vật lý 2D (giá trị bit; trùng tên lớp trong project.godot)

@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://ds4hhobw7dt1r"]
+
+[ext_resource type="Script" uid="uid://3vc0k1b7blf1" path="res://scripts/ui/ammo_hud.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bjrhdfwuchull" path="res://assets/sprites/projectiles/shell_player.png" id="2_shell"]
+
+[node name="AmmoHUD" type="Control" unique_id=299724257]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 286.0
+offset_right = 140.0
+offset_bottom = 318.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Shells" type="Control" parent="." unique_id=1675001537]
+anchors_preset = 0
+offset_right = 92.0
+offset_bottom = 20.0
+mouse_filter = 2
+
+[node name="Shell0" type="TextureRect" parent="Shells" unique_id=202547220]
+layout_mode = 0
+offset_right = 20.0
+offset_bottom = 20.0
+rotation = -1.5707964
+texture = ExtResource("2_shell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shell1" type="TextureRect" parent="Shells" unique_id=1313215732]
+layout_mode = 0
+offset_left = 24.0
+offset_right = 44.0
+offset_bottom = 20.0
+rotation = -1.5707964
+texture = ExtResource("2_shell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shell2" type="TextureRect" parent="Shells" unique_id=1074151374]
+layout_mode = 0
+offset_left = 48.0
+offset_right = 68.0
+offset_bottom = 20.0
+rotation = -1.5707964
+texture = ExtResource("2_shell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shell3" type="TextureRect" parent="Shells" unique_id=1472903730]
+layout_mode = 0
+offset_left = 72.0
+offset_right = 92.0
+offset_bottom = 20.0
+rotation = -1.5707964
+texture = ExtResource("2_shell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ReloadBar" type="ProgressBar" parent="." unique_id=518402838]
+layout_mode = 0
+offset_top = 24.0
+offset_right = 92.0
+offset_bottom = 30.0
+value = 100.0
+show_percentage = false

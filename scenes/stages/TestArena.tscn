@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/entities/PlayerTank.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/environment/BreakWall.tscn" id="2_break_wall"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DashStaminaHUD.tscn" id="3_dash_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/AmmoHUD.tscn" id="4_ammo_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_WallTop"]
 size = Vector2(640, 20)
@@ -154,4 +155,7 @@ text = "WASD: di chuyển | Chuột: ngắm | Chuột trái: bắn"
 layer = 10
 
 [node name="DashStaminaHUD" parent="HUDLayer" instance=ExtResource("3_dash_hud")]
+player_path = NodePath("../../PlayerTank")
+
+[node name="AmmoHUD" parent="HUDLayer" instance=ExtResource("4_ammo_hud")]
 player_path = NodePath("../../PlayerTank")
