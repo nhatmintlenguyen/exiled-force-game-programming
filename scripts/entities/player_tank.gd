@@ -5,6 +5,7 @@ extends CharacterBody2D
 @onready var turret: TankTurret = $Turret
 @onready var movement: MovementComponent = $MovementComponent
 @onready var weapon: WeaponController = $WeaponController
+@onready var dash: DashComponent = $DashComponent
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -13,10 +14,14 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Vector2(
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_up", "move_down"))
-	velocity = movement.velocity_from_input(input_dir)
+	if Input.is_action_just_pressed("dash"):
+		dash.try_start(input_dir)
+	var normal_velocity := movement.velocity_from_input(input_dir)
+	velocity = dash.current_velocity(normal_velocity)
 	move_and_slide()
 	if velocity != Vector2.ZERO:
 		hull.frame = hull_frame_for(velocity.angle())
+	dash.advance(delta)
 
 	turret.aim_at(get_global_mouse_position(), delta)
 	if Input.is_action_pressed("fire"):
@@ -25,3 +30,6 @@ func _physics_process(delta: float) -> void:
 ## Chọn frame thân xe (0 đến 7) gần nhất với hướng `angle` (radian, 0 = hướng phải, dương = theo chiều kim đồng hồ).
 static func hull_frame_for(angle: float) -> int:
 	return int(round(fposmod(angle, TAU) / (TAU / 8.0))) % 8
+
+func is_invulnerable() -> bool:
+	return dash.is_invulnerable()

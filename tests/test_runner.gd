@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 24
+const EXPECTED_CHECKS := 44
 
 var _failures: int = 0
 var _checks: int = 0
@@ -11,9 +11,13 @@ var _frame: int = 0
 var _arena: Node
 var _player: PlayerTank
 var _shell: Projectile
+var _ricochet_shell: Projectile
+var _ricochet_stress_shells: Array[Projectile] = []
+var _break_wall_shell: Projectile
 var _fire_angle := deg_to_rad(30.0)
 var _shell_start: Vector2
 var _move_start: Vector2
+var _dash_start: Vector2
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -29,10 +33,22 @@ func _ready() -> void:
 	_test_f02_turret_rotation()
 	_test_hull_frames()
 	_test_sprite_assets()
+	_test_f06_reflection_math()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
+	_test_break_walls()
 	print("== Kiểm thử tích hợp (chạy vật lý) ==")
+
+func _test_break_walls() -> void:
+	var break_walls := _arena.get_node("BreakWalls")
+	var valid := break_walls.get_child_count() == 3
+	for child in break_walls.get_children():
+		var wall := child as StaticBody2D
+		valid = valid and wall != null and wall.collision_layer == Constants.LAYER_BREAK_WALL
+		var shape := wall.get_node("CollisionShape2D") as CollisionShape2D if wall != null else null
+		valid = valid and shape != null and (shape.shape as RectangleShape2D).size == Vector2(20, 20)
+	_check(valid, "arena có 3 tile BreakWall 20x20 riêng biệt trên layer BreakWall")
 
 func _test_f01_normalized_velocity() -> void:
 	print("F-01: di chuyển 8 hướng chuẩn hóa")
@@ -115,6 +131,21 @@ func _test_f02_turret_rotation() -> void:
 	var wrap := MathUtils.rotate_toward_angle(deg_to_rad(-179.0), deg_to_rad(179.0), step)
 	_check(rad_to_deg(wrap) < -179.0, "đi đường ngắn nhất qua ±180° (-179° đến 179° quay ngược chiều): %.2f°" % rad_to_deg(wrap))
 
+func _test_f06_reflection_math() -> void:
+	print("F-06: phản xạ gương ổn định")
+	var angles_ok := true
+	var stress_ok := true
+	for i in 100:
+		var incoming_angle := 30.0 if i % 2 == 0 else 45.0
+		var incoming := Vector2.from_angle(deg_to_rad(incoming_angle)) * Constants.SHELL_SPEED
+		var reflected := Projectile.reflected_velocity(incoming, Vector2.LEFT)
+		var expected_angle := 180.0 - incoming_angle
+		angles_ok = angles_ok and absf(rad_to_deg(reflected.angle()) - expected_angle) < 0.001
+		stress_ok = stress_ok and is_finite(reflected.x) and is_finite(reflected.y)
+		stress_ok = stress_ok and absf(reflected.length() - incoming.length()) < 0.001
+	_check(angles_ok, "100 góc tới 30°/45° phản xạ thành 150°/135°")
+	_check(stress_ok, "100 lần phản xạ không NaN và giữ nguyên tốc độ")
+
 func _physics_process(_delta: float) -> void:
 	_frame += 1
 	if _frame == 3:
@@ -130,16 +161,50 @@ func _physics_process(_delta: float) -> void:
 		_check(projectile_layer.z_index > (_arena.get_node("Floor") as Control).z_index, "ProjectileLayer được vẽ trên Floor")
 		var expected := Vector2.from_angle(_fire_angle) * Constants.SHELL_SPEED
 		_check(_shell.velocity.distance_to(expected) < 0.01, "đạn bay dọc trục nòng với vận tốc %.0f px/s" % Constants.SHELL_SPEED)
+		_ricochet_shell = ObjectPoolManager.spawn_projectile(
+			Vector2(100, 180), Vector2.RIGHT, Constants.SHELL_SPEED, true)
+		_break_wall_shell = ObjectPoolManager.spawn_projectile(
+			Vector2(180, 100), Vector2.RIGHT, Constants.SHELL_SPEED, true)
+		for i in 100:
+			var stress_angle := -30.0 if i % 2 == 0 else -45.0
+			var stress_start := Vector2(300.0, 180.0 + float(i % 5) * 0.2)
+			var stress_shell := ObjectPoolManager.spawn_projectile(
+				stress_start, Vector2.from_angle(deg_to_rad(stress_angle)), Constants.SHELL_SPEED, true)
+			_ricochet_stress_shells.append(stress_shell)
 	elif _frame == 14:
 		var dist := _shell.global_position.distance_to(_shell_start)
 		var expected_dist := Constants.SHELL_SPEED * 10.0 / 60.0
 		_check(absf(dist - expected_dist) < 1.0, "sau 10 khung đạn đi %.1f px (kỳ vọng %.1f)" % [dist, expected_dist])
 		var dir := (_shell.global_position - _shell_start).normalized()
 		_check(rad_to_deg(dir.angle()) > 29.9 and rad_to_deg(dir.angle()) < 30.1, "hướng bay giữ nguyên 30° (thực tế %.2f°)" % rad_to_deg(dir.angle()))
+		_check(_break_wall_shell in ObjectPoolManager.active_projectiles and _break_wall_shell.ricochets_used == 1,
+			"đạn chạm BreakWall ricochet đúng 1 lần")
+		_check(_break_wall_shell.velocity.x < 0.0 and absf(_break_wall_shell.velocity.length() - Constants.SHELL_SPEED) < 0.01,
+			"đạn phản xạ khỏi BreakWall và giữ nguyên tốc độ")
+		_check(_arena.get_node("BreakWalls").get_child_count() == 3,
+			"đạn thường không phá tile BreakWall")
 	elif _frame == 40:
 		_check(_player.weapon.can_fire(), "sau 0,25 s pháo sẵn sàng bắn lại")
+		_check(_break_wall_shell not in ObjectPoolManager.active_projectiles,
+			"đạn từng nảy ở BreakWall nổ tại va chạm thứ hai")
+	elif _frame == 80:
+		_check(_ricochet_shell in ObjectPoolManager.active_projectiles and _ricochet_shell.ricochets_used == 1,
+			"đạn vẫn hoạt động sau va chạm đầu và đã dùng đúng 1 lần nảy")
+		var reflected_speed_ok := is_finite(_ricochet_shell.velocity.x) and is_finite(_ricochet_shell.velocity.y)
+		reflected_speed_ok = reflected_speed_ok and _ricochet_shell.velocity.x < 0.0
+		reflected_speed_ok = reflected_speed_ok and absf(_ricochet_shell.velocity.length() - Constants.SHELL_SPEED) < 0.01
+		_check(reflected_speed_ok, "đạn thực tế phản xạ ngược hướng, không NaN và giữ tốc độ")
 	elif _frame == 160:
-		_check(ObjectPoolManager.active_projectiles.is_empty(), "đạn chạm tường thì được trả về pool")
+		_check(ObjectPoolManager.active_projectiles.is_empty(), "đạn nổ và về pool ở va chạm thứ hai")
+		_check(_arena.get_node("EffectLayer").get_child_count() == 0,
+			"đạn thường không tạo hiệu ứng phá BreakWall")
+		var stress_ok := true
+		for stress_shell in _ricochet_stress_shells:
+			var p := stress_shell.global_position
+			stress_ok = stress_ok and stress_shell.ricochets_used == 1
+			stress_ok = stress_ok and is_finite(p.x) and is_finite(p.y)
+			stress_ok = stress_ok and p.x >= 18.0 and p.x <= 622.0 and p.y >= 18.0 and p.y <= 342.0
+		_check(stress_ok, "100 đạn 30°/45° nảy đúng 1 lần, không NaN, không xuyên biên")
 		var s2: Projectile = ObjectPoolManager.spawn_projectile(Vector2(100, 100), Vector2.RIGHT, Constants.SHELL_SPEED, true)
 		ObjectPoolManager.release(s2)
 		_check(s2.get_parent() == ObjectPoolManager, "đạn rảnh được trả về autoload để pool giữ qua scene")
@@ -157,6 +222,42 @@ func _physics_process(_delta: float) -> void:
 		var expected_len := Constants.TANK_SPEED * 35.0 / 60.0
 		_check(absf(moved.length() - expected_len) / expected_len <= 0.04, "đi chéo 35 khung được %.1f px (kỳ vọng khoảng %.1f px, dung sai 4%% do lệch khung)" % [moved.length(), expected_len])
 		_check(absf(rad_to_deg(moved.angle()) - 45.0) < 0.5, "hướng đi chéo đúng 45° (thực tế %.2f°)" % rad_to_deg(moved.angle()))
+	elif _frame == 199:
+		Input.action_press("move_right")
+		Input.action_press("dash")
+	elif _frame == 200:
+		print("F-04: Dash Quick-Boost và stamina")
+		_player.global_position = Vector2(100, 325)
+		_dash_start = _player.global_position
+	elif _frame == 201:
+		Input.action_release("dash")
+		_check(_player.dash.is_dashing() and _player.is_invulnerable(),
+			"Space kích hoạt Dash và bất tử toàn phần")
+		_check(absf(_player.velocity.length() - Constants.DASH_SPEED) < 0.01 and _player.velocity.x > 0.0,
+			"Dash khóa theo vector di chuyển với tốc độ 380 px/s")
+		var initial_bar := _arena.get_node("HUDLayer/DashStaminaHUD/Bar") as ProgressBar
+		_check(_player.dash.stamina_ratio() == 0.0 and initial_bar.value < 0.01,
+			"stamina và HUD cạn ngay khi Dash")
+	elif _frame == 220:
+		_check(_player.dash.is_dashing() and _player.is_invulnerable(),
+			"i-frame còn hiệu lực ở physics tick cuối của 0,35 s")
+	elif _frame == 221:
+		Input.action_release("move_right")
+		_check(not _player.dash.is_dashing() and not _player.is_invulnerable(),
+			"Dash và bất tử kết thúc sau đúng 0,35 s")
+		var dash_distance := _player.global_position.distance_to(_dash_start)
+		_check(absf(dash_distance - Constants.DASH_SPEED * Constants.DASH_DURATION) < 1.0,
+			"Dash đi %.1f px (kỳ vọng 133 px)" % dash_distance)
+		_check(not _player.dash.try_start(Vector2.RIGHT),
+			"không thể Dash lại khi stamina chưa đầy")
+	elif _frame == 401:
+		var half_bar := _arena.get_node("HUDLayer/DashStaminaHUD/Bar") as ProgressBar
+		_check(absf(_player.dash.stamina_ratio() - 0.5) < 0.01 and absf(half_bar.value - 50.0) < 1.0,
+			"stamina và HUD hồi tuyến tính tới 50%% sau 3 giây")
+	elif _frame == 581:
+		var full_bar := _arena.get_node("HUDLayer/DashStaminaHUD/Bar") as ProgressBar
+		_check(_player.dash.can_dash() and is_equal_approx(_player.dash.stamina_ratio(), 1.0) and absf(full_bar.value - 100.0) < 0.1,
+			"stamina đầy và Dash sẵn sàng lại sau 6 giây")
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:

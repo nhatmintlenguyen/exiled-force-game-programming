@@ -1,6 +1,7 @@
 class_name Projectile
 extends CharacterBody2D
 
+const MAX_RICOCHETS := 1
 const PLAYER_TEXTURE := preload(
 	"res://assets/sprites/projectiles/shell_player.png"
 )
@@ -9,6 +10,7 @@ const ENEMY_TEXTURE := preload(
 )
 
 var is_player_shell: bool = true
+var ricochets_used: int = 0
 
 @onready var sprite: Sprite2D = $Shell
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -26,6 +28,7 @@ func activate(
 	from_player: bool
 ) -> void:
 	is_player_shell = from_player
+	ricochets_used = 0
 
 	global_position = spawn_position
 	velocity = direction.normalized() * speed
@@ -58,6 +61,39 @@ func deactivate() -> void:
 
 func _physics_process(delta: float) -> void:
 	var collision := move_and_collide(velocity * delta)
+	if collision == null:
+		return
 
-	if collision:
-		ObjectPoolManager.release(self)
+	if ricochets_used < MAX_RICOCHETS and _hit_ricochet_wall(collision):
+		var normal := collision.get_normal()
+		ricochets_used += 1
+		velocity = reflected_velocity(velocity, normal)
+		rotation = velocity.angle()
+
+		# Đi tiếp phần quãng đường còn lại trong frame theo hướng phản xạ.
+		# Nếu góc tường tạo va chạm thứ hai ngay trong cùng frame, đạn nổ luôn.
+		var reflected_remainder := collision.get_remainder().bounce(normal)
+		if reflected_remainder.length_squared() > 0.0:
+			var second_collision := move_and_collide(reflected_remainder)
+			if second_collision != null:
+				_explode()
+		return
+
+	_explode()
+
+func _hit_ricochet_wall(collision: KinematicCollision2D) -> bool:
+	var collider := collision.get_collider() as CollisionObject2D
+	if collider == null:
+		return false
+	var ricochet_layers := Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL
+	return (collider.collision_layer & ricochet_layers) != 0
+
+## Phản xạ gương: v' = v - 2(v · n)n. Normal từ physics đã chuẩn hóa;
+## normalized() giữ hàm an toàn nếu được gọi độc lập trong kiểm thử.
+static func reflected_velocity(incoming: Vector2, normal: Vector2) -> Vector2:
+	var unit_normal := normal.normalized()
+	return incoming - 2.0 * incoming.dot(unit_normal) * unit_normal
+
+func _explode() -> void:
+	# F-06 hiện biểu diễn nổ bằng việc trả đạn về pool; FX sẽ được nối sau.
+	ObjectPoolManager.release(self)

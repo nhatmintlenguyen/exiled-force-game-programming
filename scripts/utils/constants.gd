@@ -7,6 +7,9 @@ const TILE_SIZE := 20
 
 # Xe người chơi M-4 Scrapper
 const TANK_SPEED := 200.0          # px/s, chuẩn hóa 8 hướng
+const DASH_SPEED := 380.0          # px/s
+const DASH_DURATION := 0.35        # giây bất tử toàn phần
+const DASH_RECHARGE := 6.0         # giây hồi stamina tuyến tính từ 0 lên 1
 const TURRET_SLEW_DEG := 720.0     # độ/s
 const SHELL_SPEED := 450.0         # px/s
 const FIRE_INTERVAL := 0.25        # giây giữa hai phát bắn

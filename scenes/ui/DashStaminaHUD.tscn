@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dash_stamina_hud.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_dash.png" id="2_icon"]
+
+[node name="DashStaminaHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 324.0
+offset_right = 164.0
+offset_bottom = 352.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 24.0
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bar" type="ProgressBar" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 3.0
+offset_right = 140.0
+offset_bottom = 21.0
+value = 100.0
+show_percentage = false

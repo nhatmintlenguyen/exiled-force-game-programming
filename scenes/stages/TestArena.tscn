@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://bi3frgia3elqb"]
 
 [ext_resource type="PackedScene" path="res://scenes/entities/PlayerTank.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/environment/BreakWall.tscn" id="2_break_wall"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DashStaminaHUD.tscn" id="3_dash_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_WallTop"]
 size = Vector2(640, 20)
@@ -29,6 +31,20 @@ color = Color(0.957, 0.937, 0.89, 1)
 
 [node name="ProjectileLayer" type="Node2D" parent="." groups=["projectile_layer"]]
 z_index = 20
+
+[node name="EffectLayer" type="Node2D" parent="." groups=["effect_layer"]]
+z_index = 30
+
+[node name="BreakWalls" type="Node2D" parent="."]
+
+[node name="BreakWallA" parent="BreakWalls" instance=ExtResource("2_break_wall")]
+position = Vector2(220, 80)
+
+[node name="BreakWallB" parent="BreakWalls" instance=ExtResource("2_break_wall")]
+position = Vector2(220, 100)
+
+[node name="BreakWallC" parent="BreakWalls" instance=ExtResource("2_break_wall")]
+position = Vector2(220, 120)
 
 [node name="Walls" type="Node2D" parent="." unique_id=864372980]
 
@@ -133,3 +149,9 @@ offset_bottom = 48.0
 theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
 theme_override_font_sizes/font_size = 10
 text = "WASD: di chuyển | Chuột: ngắm | Chuột trái: bắn"
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="DashStaminaHUD" parent="HUDLayer" instance=ExtResource("3_dash_hud")]
+player_path = NodePath("../../PlayerTank")
