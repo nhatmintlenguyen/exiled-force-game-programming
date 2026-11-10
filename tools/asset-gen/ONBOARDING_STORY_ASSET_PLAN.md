@@ -1,6 +1,6 @@
 # Kế hoạch asset cốt truyện và onboarding
 
-Trạng thái: **Đã triển khai JavaScript và render/cài asset P0; chưa tích hợp `StoryIntro.tscn` và `TrainingChamber.tscn` vào gameplay**.
+Trạng thái: **Đã triển khai asset P0, `StoryIntro.tscn`, `TrainingChamber.tscn`, font và tutorial engine; cần playtest thủ công với người chơi mới**.
 
 Mục tiêu của tài liệu này là chốt phạm vi và thông số đầu ra trước khi viết các builder three.js. Bộ asset phải giúp người chơi mới hiểu nhanh bối cảnh của `Exiled Force`, sau đó học các cơ chế đang có trong code: di chuyển, Dash, ngắm, bắn, băng đạn, ricochet và Bomb phá BreakWall.
 

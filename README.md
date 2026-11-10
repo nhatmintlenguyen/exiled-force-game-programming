@@ -7,7 +7,7 @@ Thành viên: Phan Huy Long (2352697), Lê Nguyễn Nhật Minh (2352743).
 
 ## Chạy thử
 1. Cài Godot 4.3 LTS (Standard).
-2. Mở `project.godot` bằng Godot và nhấn Play: chạy `TestArena` (WASD di chuyển, chuột ngắm, chuột trái bắn).
+2. Mở `project.godot` bằng Godot và nhấn Play: xem 5 trang story tiếng Anh, sau đó vào `TrainingChamber` để học WASD, Dash, bắn, ricochet, reload và Bomb.
 3. Kiểm thử tự động: `godot --headless --path . res://tests/TestRunner.tscn`.
 
 ## Tài liệu

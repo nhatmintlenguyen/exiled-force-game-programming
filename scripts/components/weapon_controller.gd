@@ -2,6 +2,10 @@ class_name WeaponController
 extends Node
 ## Pháo chính (F-03). Băng đạn và tự nạp thêm ở F-05, bomb ở F-07.
 
+signal fired(projectile: Projectile)
+signal reload_started
+signal reload_completed
+
 @export var shell_speed: float = Constants.SHELL_SPEED
 @export var fire_interval: float = Constants.FIRE_INTERVAL
 @export var magazine_size: int = Constants.MAGAZINE_SIZE
@@ -21,6 +25,7 @@ func _physics_process(delta: float) -> void:
 		if _reload_remaining <= 0.000001:
 			_reload_remaining = 0.0
 			_ammo = magazine_size
+			reload_completed.emit()
 
 func can_fire() -> bool:
 	return _cooldown <= 0.0 and _ammo > 0 and not is_reloading()
@@ -29,11 +34,15 @@ func can_fire() -> bool:
 func try_fire(muzzle_pos: Vector2, direction: Vector2) -> bool:
 	if not can_fire():
 		return false
-	ObjectPoolManager.spawn_projectile(muzzle_pos, direction.normalized(), shell_speed, true)
+	var projectile := ObjectPoolManager.spawn_projectile(
+		muzzle_pos, direction.normalized(), shell_speed, true
+	)
 	_ammo -= 1
 	_cooldown = fire_interval
+	fired.emit(projectile)
 	if _ammo == 0:
 		_reload_remaining = reload_duration
+		reload_started.emit()
 	return true
 
 func ammo_count() -> int:

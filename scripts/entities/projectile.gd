@@ -1,6 +1,8 @@
 class_name Projectile
 extends CharacterBody2D
 
+signal ricocheted
+
 const MAX_RICOCHETS := 1
 const PLAYER_TEXTURE := preload(
 	"res://assets/sprites/projectiles/shell_player.png"
@@ -79,6 +81,7 @@ func _physics_process(delta: float) -> void:
 		ricochets_used += 1
 		velocity = reflected_velocity(velocity, normal)
 		rotation = velocity.angle()
+		ricocheted.emit()
 
 		# Đi tiếp phần quãng đường còn lại trong frame theo hướng phản xạ.
 		# Nếu góc tường tạo va chạm thứ hai ngay trong cùng frame, đạn nổ luôn.

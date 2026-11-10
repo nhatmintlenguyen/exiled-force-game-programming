@@ -2,6 +2,7 @@ class_name BombController
 extends Node
 
 signal bombs_changed(remaining: int)
+signal bomb_deployed(bomb: Bomb)
 
 const BOMB_SCENE: PackedScene = preload("res://scenes/projectiles/Bomb.tscn")
 
@@ -32,6 +33,7 @@ func try_deploy(spawn_position: Vector2) -> Bomb:
 	bomb.global_position = spawn_position
 	_remaining -= 1
 	bombs_changed.emit(_remaining)
+	bomb_deployed.emit(bomb)
 	return bomb
 
 

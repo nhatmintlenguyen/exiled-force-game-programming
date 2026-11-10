@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 62
+const EXPECTED_CHECKS := 73
 
 var _failures: int = 0
 var _checks: int = 0
@@ -22,6 +22,9 @@ var _first_bomb: Bomb
 var _second_bomb: Bomb
 var _bomb_trigger_shell: Projectile
 var _outside_blast_wall: BreakWall
+var _training: Node
+var _tutorial_director: TutorialDirector
+var _training_player: PlayerTank
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -37,6 +40,7 @@ func _ready() -> void:
 	_test_f02_turret_rotation()
 	_test_hull_frames()
 	_test_sprite_assets()
+	_test_onboarding_resources()
 	_test_f06_reflection_math()
 	_test_f07_blast_damage_math()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
@@ -145,6 +149,20 @@ func _test_sprite_assets() -> void:
 		story_image.get_pixel(0, 0).a > 0.99 and tutorial_image.get_pixel(0, 0).a < 0.01,
 		"story có nền opaque còn prop tutorial giữ nền trong suốt"
 	)
+
+func _test_onboarding_resources() -> void:
+	print("Onboarding: font, story và tutorial engine")
+	var dialogue_font := load("res://assets/fonts/UbuntuSans-Variable.ttf") as Font
+	var prompt_font := load("res://assets/fonts/UbuntuSansMono-Variable.ttf") as Font
+	_check(dialogue_font != null and prompt_font != null,
+		"Ubuntu Sans và Ubuntu Sans Mono được đóng gói trong game")
+	var story_scene := load("res://scenes/ui/StoryIntro.tscn") as PackedScene
+	var training_scene := load("res://scenes/stages/TrainingChamber.tscn") as PackedScene
+	var onboarding_theme := load("res://resources/themes/onboarding_theme.tres") as Theme
+	_check(story_scene != null and training_scene != null and onboarding_theme != null,
+		"nạp được StoryIntro, TrainingChamber và onboarding Theme")
+	_check(StoryIntro.story_page_count() == 5 and StoryIntro.story_uses_english_text(),
+		"story có đúng 5 trang và dùng nội dung tiếng Anh")
 
 func _test_f02_turret_rotation() -> void:
 	print("F-02: tháp pháo xoay mượt, độc lập")
@@ -411,6 +429,74 @@ func _physics_process(_delta: float) -> void:
 		for effect in _arena.get_node("EffectLayer").get_children():
 			has_large_explosion = has_large_explosion or effect.name == "BombExplosionEffect"
 		_check(has_large_explosion, "vụ nổ Bomb hiển thị sprite nổ lớn phủ đường kính 160 px")
+		remove_child(_arena)
+		_arena.queue_free()
+	elif _frame == 814:
+		print("Onboarding: luồng TutorialDirector theo hành vi")
+		_training = load("res://scenes/stages/TrainingChamber.tscn").instantiate()
+		add_child(_training)
+		_tutorial_director = _training.get_node("TutorialDirector") as TutorialDirector
+		_training_player = _training.get_node("Stage/PlayerTank") as PlayerTank
+		var initial_message := _training.get_node(
+			"HUDLayer/TutorialHUD/CommsPanel/Message"
+		) as RichTextLabel
+		_check(
+			_tutorial_director.current_step == TutorialDirector.Step.MOVE_ALPHA
+			and initial_message.text.contains("CHECKPOINT ALPHA"),
+			"tutorial bắt đầu bằng hướng dẫn tiếng Anh tới Checkpoint Alpha"
+		)
+		var beta_marker := _training.get_node(
+			"TutorialObjects/CheckpointBeta"
+		) as Sprite2D
+		var comms_panel := _training.get_node(
+			"HUDLayer/TutorialHUD/CommsPanel"
+		) as Control
+		_check(
+			not comms_panel.get_global_rect().has_point(beta_marker.global_position),
+			"Checkpoint Beta nằm ngoài vùng che của Tutorial Comms Panel"
+		)
+		_training_player.global_position = Vector2(200, 100)
+	elif _frame == 816:
+		_check(_tutorial_director.current_step == TutorialDirector.Step.MOVE_BETA,
+			"đến Alpha mới mở hướng dẫn Checkpoint Beta")
+		_training_player.global_position = Vector2(430, 190)
+	elif _frame == 818:
+		_check(_tutorial_director.current_step == TutorialDirector.Step.DASH_GAMMA,
+			"đến Beta mới mở bài Quick-Boost tới Gamma")
+		_training_player.dash.try_start(Vector2.RIGHT)
+		_training_player.global_position = Vector2(540, 180)
+	elif _frame == 820:
+		_check(_tutorial_director.current_step == TutorialDirector.Step.FIRE,
+			"Dash thật và đến Gamma mới mở bài bắn")
+		var tutorial_shell := ObjectPoolManager.spawn_projectile(
+			Vector2(540, 180), Vector2.LEFT, Constants.SHELL_SPEED, true
+		)
+		_training_player.weapon.fired.emit(tutorial_shell)
+		tutorial_shell.ricocheted.emit()
+		_check(_tutorial_director.current_step == TutorialDirector.Step.RELOAD,
+			"fired rồi ricocheted mới mở bài làm cạn băng đạn")
+		ObjectPoolManager.release(tutorial_shell)
+		_training_player.weapon.fire_interval = 0.0
+	elif _frame == 840:
+		for i in 4:
+			_training_player.weapon.try_fire(
+				_training_player.global_position, Vector2.LEFT
+			)
+		_check(_tutorial_director.current_step == TutorialDirector.Step.BOMB,
+			"hết băng và bắt đầu reload mới mở bài Bomb")
+	elif _frame == 841:
+		var tutorial_bomb := _training_player.bombs.try_deploy(Vector2(220, 100))
+		if tutorial_bomb != null:
+			tutorial_bomb.detonate()
+		var completion_title := _training.get_node(
+			"HUDLayer/TutorialHUD/CommsPanel/Title"
+		) as Label
+		_check(
+			_tutorial_director.current_step == TutorialDirector.Step.COMPLETE
+			and completion_title.text == "TRAINING COMPLETE",
+			"phá BreakWall bằng Bomb mới hoàn thành onboarding"
+		)
+	elif _frame == 842:
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:

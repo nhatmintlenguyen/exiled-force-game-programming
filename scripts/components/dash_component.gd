@@ -1,6 +1,8 @@
 class_name DashComponent
 extends Node
 
+signal dash_started
+
 @export var dash_speed: float = Constants.DASH_SPEED
 @export var dash_duration: float = Constants.DASH_DURATION
 @export var recharge_duration: float = Constants.DASH_RECHARGE
@@ -18,6 +20,7 @@ func try_start(input_direction: Vector2) -> bool:
 	_direction = input_direction.normalized()
 	_time_remaining = dash_duration
 	stamina = 0.0
+	dash_started.emit()
 	return true
 
 func current_velocity(normal_velocity: Vector2) -> Vector2:

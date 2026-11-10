@@ -1,0 +1,72 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/stages/TestArena.tscn" id="1_arena"]
+[ext_resource type="Script" path="res://scripts/stages/tutorial_director.gd" id="2_director"]
+[ext_resource type="PackedScene" path="res://scenes/ui/TutorialHUD.tscn" id="3_hud"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tutorial/checkpoint_beacon_4f.png" id="4_checkpoint"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tutorial/shock_floor_4f.png" id="5_shock"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tutorial/training_target_2f.png" id="6_target"]
+
+[node name="TrainingChamber" type="Node2D"]
+
+[node name="Stage" parent="." instance=ExtResource("1_arena")]
+
+[node name="TutorialObjects" type="Node2D" parent="."]
+z_index = 5
+
+[node name="CheckpointAlpha" type="Sprite2D" parent="TutorialObjects"]
+position = Vector2(200, 100)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_checkpoint")
+hframes = 4
+
+[node name="CheckpointBeta" type="Sprite2D" parent="TutorialObjects"]
+visible = false
+position = Vector2(430, 190)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_checkpoint")
+hframes = 4
+
+[node name="CheckpointGamma" type="Sprite2D" parent="TutorialObjects"]
+visible = false
+position = Vector2(540, 180)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_checkpoint")
+hframes = 4
+
+[node name="BombMarker" type="Sprite2D" parent="TutorialObjects"]
+visible = false
+position = Vector2(220, 100)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_checkpoint")
+hframes = 4
+
+[node name="ShockZone" type="Sprite2D" parent="TutorialObjects"]
+visible = false
+position = Vector2(500, 220)
+scale = Vector2(0.75, 0.35)
+texture = ExtResource("5_shock")
+hframes = 4
+
+[node name="TrainingTarget" type="Sprite2D" parent="TutorialObjects"]
+visible = false
+position = Vector2(500, 80)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6_target")
+hframes = 2
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 50
+
+[node name="TutorialHUD" parent="HUDLayer" instance=ExtResource("3_hud")]
+
+[node name="TutorialDirector" type="Node" parent="."]
+script = ExtResource("2_director")
+player_path = NodePath("../Stage/PlayerTank")
+hud_path = NodePath("../HUDLayer/TutorialHUD")
+alpha_path = NodePath("../TutorialObjects/CheckpointAlpha")
+beta_path = NodePath("../TutorialObjects/CheckpointBeta")
+gamma_path = NodePath("../TutorialObjects/CheckpointGamma")
+bomb_marker_path = NodePath("../TutorialObjects/BombMarker")
+shock_zone_path = NodePath("../TutorialObjects/ShockZone")
+target_path = NodePath("../TutorialObjects/TrainingTarget")

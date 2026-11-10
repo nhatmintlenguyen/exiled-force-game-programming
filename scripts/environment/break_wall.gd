@@ -1,6 +1,8 @@
 class_name BreakWall
 extends StaticBody2D
 
+signal destroyed
+
 const EXPLOSION_SCENE: PackedScene = preload("res://scenes/effects/ExplosionEffect.tscn")
 
 var _destroyed: bool = false
@@ -19,4 +21,5 @@ func destroy_by_bomb() -> void:
 	var effect_parent: Node = effect_layer if effect_layer != null else get_tree().current_scene
 	effect_parent.add_child(explosion)
 	explosion.global_position = global_position
+	destroyed.emit()
 	queue_free()

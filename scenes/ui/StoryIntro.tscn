@@ -1,0 +1,143 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/story_intro.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/story/story_01_prosperity_recruitment.png" id="2_background"]
+[ext_resource type="Theme" path="res://resources/themes/onboarding_theme.tres" id="3_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dialogue"]
+bg_color = Color(0.918, 0.941, 0.957, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.149, 0.208, 0.29, 0.35)
+shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_skip"]
+bg_color = Color(0.918, 0.941, 0.957, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="StoryIntro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_background")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.039, 0.067, 0.11, 0.07)
+
+[node name="DialogueBoard" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -126.0
+offset_right = -18.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_dialogue")
+
+[node name="Portrait" type="TextureRect" parent="DialogueBoard"]
+visible = false
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 104.0
+offset_bottom = 104.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SpeakerName" type="Label" parent="DialogueBoard"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 12.0
+offset_right = 480.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_font_sizes/font_size = 15
+text = "VALESTIA PUBLIC SERVICE"
+
+[node name="DialogueText" type="RichTextLabel" parent="DialogueBoard"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 38.0
+offset_right = 590.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_font_sizes/normal_font_size = 17
+text = "Valestia promised reconstruction work and enough compensation to save your family."
+fit_content = true
+scroll_active = false
+
+[node name="ProgressText" type="Label" parent="DialogueBoard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 88.0
+offset_right = 90.0
+offset_bottom = 106.0
+theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
+theme_override_font_sizes/font_size = 11
+text = "01 / 05"
+
+[node name="ContinueHint" type="Label" parent="DialogueBoard"]
+layout_mode = 0
+offset_left = 350.0
+offset_top = 88.0
+offset_right = 590.0
+offset_bottom = 106.0
+theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
+theme_override_font_sizes/font_size = 10
+text = "CLICK OR PRESS SPACE TO REVEAL"
+horizontal_alignment = 2
+
+[node name="SkipButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 550.0
+offset_top = 14.0
+offset_right = 624.0
+offset_bottom = 42.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBox_skip")
+theme_override_styles/hover = SubResource("StyleBox_dialogue")
+text = "SKIP"
