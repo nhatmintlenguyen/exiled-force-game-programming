@@ -62,6 +62,26 @@ const JOBS = {
     { kind: 'hud-icon', file: 'icon_radar.png', dest: 'ui', frame: 64, count: 1, variant: 'radar' },
     { kind: 'handler-portrait', file: 'handler_vane.png', dest: 'ui', frame: 256, count: 1 },
   ],
+  story: [
+    // Năm tranh mở đầu 640x360 đơn vị logic, lấy mẫu dư 4x. Mỗi tranh là file riêng để Godot nạp theo trang.
+    { kind: 'story-panel', variant: 'recruitment', file: 'story_01_prosperity_recruitment.png', dest: 'story', frame: 2560, frameH: 1440, count: 1, cameraMode: 'cinematic', transparent: false, clearColor: 0xeaf0f4 },
+    { kind: 'story-panel', variant: 'crossing', file: 'story_02_aegis_crossing.png', dest: 'story', frame: 2560, frameH: 1440, count: 1, cameraMode: 'cinematic', transparent: false, clearColor: 0x8996a8 },
+    { kind: 'story-panel', variant: 'assignment', file: 'story_03_scrapper_assignment.png', dest: 'story', frame: 2560, frameH: 1440, count: 1, cameraMode: 'cinematic', transparent: false, clearColor: 0x60748c },
+    { kind: 'story-panel', variant: 'drop', file: 'story_04_sector_zero_drop.png', dest: 'story', frame: 2560, frameH: 1440, count: 1, cameraMode: 'cinematic', transparent: false, clearColor: 0x8996a8 },
+    { kind: 'story-panel', variant: 'handler-order', file: 'story_05_handler_order.png', dest: 'story', frame: 2560, frameH: 1440, count: 1, cameraMode: 'cinematic', transparent: false, clearColor: 0x26354a },
+  ],
+  tutorial: [
+    { kind: 'handler-portrait', variant: 'sheet', file: 'handler_vane_4f.png', dest: 'ui', frame: 256, count: 4, animationFrames: 4 },
+    { kind: 'input-prompt', variant: 'mouse', file: 'input_mouse_3f.png', dest: 'ui', frame: 128, count: 3, animationFrames: 3 },
+    { kind: 'input-prompt', variant: 'keycap', file: 'input_keycap.png', dest: 'ui', frame: 64, count: 1 },
+    { kind: 'input-prompt', variant: 'spacebar', file: 'input_spacebar.png', dest: 'ui', frame: 192, frameH: 64, count: 1 },
+    { kind: 'tutorial-prop', variant: 'checkpoint', file: 'checkpoint_beacon_4f.png', dest: 'tutorial', frame: 128, count: 4, animationFrames: 4 },
+    { kind: 'tutorial-tile', variant: 'shock', file: 'shock_floor_4f.png', dest: 'tutorial', frame: 80, count: 4, animationFrames: 4 },
+    { kind: 'tutorial-prop', variant: 'target', file: 'training_target_2f.png', dest: 'tutorial', frame: 128, count: 2, animationFrames: 2 },
+    { kind: 'tutorial-prop', variant: 'shutter', file: 'blast_shutter_3f.png', dest: 'tutorial', frame: 80, frameH: 160, count: 3, animationFrames: 3 },
+    { kind: 'tutorial-prop', variant: 'turret', file: 'training_turret_2f.png', dest: 'tutorial', frame: 128, count: 2, animationFrames: 2 },
+    { kind: 'tutorial-prop', variant: 'exit-gate', file: 'exit_gate_3f.png', dest: 'tutorial', frame: 160, count: 3, animationFrames: 3 },
+  ],
 };
 JOBS.all = Object.keys(JOBS).flatMap((k) => JOBS[k]);
 

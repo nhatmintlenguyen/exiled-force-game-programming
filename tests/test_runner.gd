@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 61
+const EXPECTED_CHECKS := 62
 
 var _failures: int = 0
 var _checks: int = 0
@@ -98,6 +98,21 @@ const SPRITE_SIZES := {
 	"res://assets/sprites/ui/icon_bomb.png": Vector2i(64, 64),
 	"res://assets/sprites/ui/icon_radar.png": Vector2i(64, 64),
 	"res://assets/sprites/ui/handler_vane.png": Vector2i(256, 256),
+	"res://assets/sprites/ui/handler_vane_4f.png": Vector2i(1024, 256),
+	"res://assets/sprites/ui/input_mouse_3f.png": Vector2i(384, 128),
+	"res://assets/sprites/ui/input_keycap.png": Vector2i(64, 64),
+	"res://assets/sprites/ui/input_spacebar.png": Vector2i(192, 64),
+	"res://assets/sprites/tutorial/checkpoint_beacon_4f.png": Vector2i(512, 128),
+	"res://assets/sprites/tutorial/shock_floor_4f.png": Vector2i(320, 80),
+	"res://assets/sprites/tutorial/training_target_2f.png": Vector2i(256, 128),
+	"res://assets/sprites/tutorial/blast_shutter_3f.png": Vector2i(240, 160),
+	"res://assets/sprites/tutorial/training_turret_2f.png": Vector2i(256, 128),
+	"res://assets/sprites/tutorial/exit_gate_3f.png": Vector2i(480, 160),
+	"res://assets/sprites/story/story_01_prosperity_recruitment.png": Vector2i(2560, 1440),
+	"res://assets/sprites/story/story_02_aegis_crossing.png": Vector2i(2560, 1440),
+	"res://assets/sprites/story/story_03_scrapper_assignment.png": Vector2i(2560, 1440),
+	"res://assets/sprites/story/story_04_sector_zero_drop.png": Vector2i(2560, 1440),
+	"res://assets/sprites/story/story_05_handler_order.png": Vector2i(2560, 1440),
 }
 
 func _test_sprite_assets() -> void:
@@ -120,6 +135,16 @@ func _test_sprite_assets() -> void:
 		var gait_b := gait_image.get_region(Rect2i(128, 0, 128, 128))
 		gait_frames_differ = gait_a.get_data() != gait_b.get_data()
 	_check(gait_frames_differ, "hai nhịp chân Stalker của cùng một hướng khác nhau")
+	var story_image := (load(
+		"res://assets/sprites/story/story_01_prosperity_recruitment.png"
+	) as Texture2D).get_image()
+	var tutorial_image := (load(
+		"res://assets/sprites/tutorial/checkpoint_beacon_4f.png"
+	) as Texture2D).get_image()
+	_check(
+		story_image.get_pixel(0, 0).a > 0.99 and tutorial_image.get_pixel(0, 0).a < 0.01,
+		"story có nền opaque còn prop tutorial giữ nền trong suốt"
+	)
 
 func _test_f02_turret_rotation() -> void:
 	print("F-02: tháp pháo xoay mượt, độc lập")

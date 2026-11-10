@@ -56,6 +56,15 @@ export const PALETTE = {
   handlerUniform: 0x60748c,
   handlerUniformLight: 0x9fb3c8,
 
+  // Story intro và phòng huấn luyện
+  propagandaBlue: 0x79aee8,
+  propagandaGold: 0xffd86b,
+  sectorDust: 0xb9aa91,
+  sectorSky: 0x8996a8,
+  hazardCyan: 0x36d9e8,
+  hazardAmber: 0xffb020,
+  screenGlow: 0x9ee7ff,
+
   // Đạn, bom, vụ nổ
   playerShell: 0x1d5fe0,
   playerShellLight: 0x7aa7ff,

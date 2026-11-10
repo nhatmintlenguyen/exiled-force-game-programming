@@ -9,7 +9,9 @@ import { buildStalker, buildGuncarrier, buildSniper } from '/src/models/enemies.
 import { buildBoss } from '/src/models/boss.js';
 import { buildSolidWall, buildBreakWall, buildFloorTile } from '/src/models/tiles.js';
 import { buildShell, buildBomb, buildExplosion } from '/src/models/fx.js';
-import { buildHudIcon, buildHandlerPortrait } from '/src/models/ui.js';
+import { buildHudIcon, buildHandlerPortrait, buildInputPrompt } from '/src/models/ui.js';
+import { buildStoryPanel } from '/src/models/story.js';
+import { buildTutorialProp, buildTutorialTile } from '/src/models/tutorial.js';
 
 // Mỗi builder nhận (THREE, opts) với opts = { player, variant, frameIndex, count, half }.
 const BUILDERS = {
@@ -27,6 +29,10 @@ const BUILDERS = {
   explosion: buildExplosion,
   'hud-icon': buildHudIcon,
   'handler-portrait': buildHandlerPortrait,
+  'input-prompt': buildInputPrompt,
+  'story-panel': buildStoryPanel,
+  'tutorial-prop': buildTutorialProp,
+  'tutorial-tile': buildTutorialTile,
 };
 
 /**
@@ -36,11 +42,26 @@ const BUILDERS = {
  * Trả về dataURL PNG của spritesheet nằm ngang (nền trong suốt).
  */
 const PX_PER_UNIT = 4;
-window.renderSheet = ({ kind, frame, frameH = frame, count, stepDeg = 0, player = 1, variant, animationFrames = 1 }) => {
+window.renderSheet = ({
+  kind,
+  frame,
+  frameH = frame,
+  count,
+  stepDeg = 0,
+  player = 1,
+  variant,
+  animationFrames = 1,
+  cameraMode = 'topdown',
+  cameraPosition = [0, 260, 520],
+  cameraLookAt = [0, 40, 0],
+  fov = 32,
+  clearColor = 0x000000,
+  transparent = true,
+}) => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(frame, frameH, false);
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(clearColor, transparent ? 0 : 1);
 
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd8e6, 1.5));
@@ -51,10 +72,18 @@ window.renderSheet = ({ kind, frame, frameH = frame, count, stepDeg = 0, player 
   // Camera trực giao nhìn thẳng xuống: ảnh phải = +X, ảnh lên = -Z.
   const halfW = frame / PX_PER_UNIT / 2;
   const halfH = frameH / PX_PER_UNIT / 2;
-  const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 200);
-  cam.position.set(0, 100, 0);
-  cam.up.set(0, 0, -1);
-  cam.lookAt(0, 0, 0);
+  let cam;
+  if (cameraMode === 'cinematic') {
+    cam = new THREE.PerspectiveCamera(fov, frame / frameH, 0.1, 2000);
+    cam.position.fromArray(cameraPosition);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(...cameraLookAt);
+  } else {
+    cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 200);
+    cam.position.set(0, 100, 0);
+    cam.up.set(0, 0, -1);
+    cam.lookAt(0, 0, 0);
+  }
 
   const sheet = document.createElement('canvas');
   sheet.width = frame * count;
@@ -63,7 +92,17 @@ window.renderSheet = ({ kind, frame, frameH = frame, count, stepDeg = 0, player 
   for (let i = 0; i < count; i++) {
     const animationFrame = animationFrames > 1 ? i % animationFrames : undefined;
     const directionFrame = Math.floor(i / animationFrames);
-    const model = BUILDERS[kind](THREE, { player, variant, frameIndex: i, directionFrame, animationFrame, count, half: halfW });
+    const model = BUILDERS[kind](THREE, {
+      player,
+      variant,
+      frameIndex: i,
+      directionFrame,
+      animationFrame,
+      count,
+      half: halfW,
+      halfW,
+      halfH,
+    });
     scene.add(model);
     // nhìn từ trên xuống với ảnh lên = -Z, xoay quanh +Y một góc dương là ngược chiều kim đồng hồ trong ảnh,
     // nên dùng góc âm để khớp chiều quay của Godot (dương = theo chiều kim đồng hồ).

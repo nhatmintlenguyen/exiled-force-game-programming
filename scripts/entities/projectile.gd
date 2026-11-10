@@ -63,9 +63,14 @@ func _physics_process(delta: float) -> void:
 	var collision := move_and_collide(velocity * delta)
 	if collision == null:
 		return
-	var hit_bomb := collision.get_collider() as Bomb
-	if hit_bomb != null:
-		hit_bomb.detonate()
+	var collider := collision.get_collider() as CollisionObject2D
+	var hit_bomb := (
+		collider != null
+		and (collider.collision_layer & Constants.LAYER_BOMB) != 0
+		and collider.has_method("detonate")
+	)
+	if hit_bomb:
+		collider.call("detonate")
 		_explode()
 		return
 

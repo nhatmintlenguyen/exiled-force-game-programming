@@ -11,7 +11,11 @@
     "render:tiles": "node src/render.mjs tiles",
     "render:fx": "node src/render.mjs fx",
     "render:ui": "node src/render.mjs ui",
+    "render:story": "node src/render.mjs story",
+    "render:tutorial": "node src/render.mjs tutorial",
     "render:all": "node src/render.mjs all",
+    "install:story": "node src/render.mjs story --install",
+    "install:tutorial": "node src/render.mjs tutorial --install",
     "install:all": "node src/render.mjs all --install"
   },
   "license": "UNLICENSED",
