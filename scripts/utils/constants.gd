@@ -16,6 +16,12 @@ const FIRE_INTERVAL := 0.25        # giây giữa hai phát bắn
 const MAGAZINE_SIZE := 4
 const RELOAD_DURATION := 1.0       # giây tự nạp đầy khi băng về 0
 const BARREL_LENGTH := 14.0        # px, từ tâm tháp pháo tới đầu nòng
+const PLAYER_MAX_HEALTH := 6.0     # HP
+const BOMB_COUNT := 2
+const BOMB_FUSE_TIME := 2.0        # giây
+const BOMB_BLAST_RADIUS := 80.0    # px
+const BOMB_MAX_DAMAGE := 3.0       # HP tại tâm vụ nổ
+const BOMB_HITBOX_SIZE := 16.0     # px
 
 # Lớp va chạm vật lý 2D (giá trị bit; trùng tên lớp trong project.godot)
 const LAYER_PLAYER_TANK := 1 << 0
@@ -24,6 +30,7 @@ const LAYER_PLAYER_BULLET := 1 << 2
 const LAYER_ENEMY_BULLET := 1 << 3
 const LAYER_SOLID_WALL := 1 << 4
 const LAYER_BREAK_WALL := 1 << 5
+const LAYER_BOMB := 1 << 6
 
 # Bảng màu sáng (GDD mục 7)
 const COLOR_FLOOR := Color("f4efe3")

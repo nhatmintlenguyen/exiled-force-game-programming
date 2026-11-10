@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/environment/BreakWall.tscn" id="2_break_wall"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DashStaminaHUD.tscn" id="3_dash_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/AmmoHUD.tscn" id="4_ammo_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/BombHUD.tscn" id="5_bomb_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_WallTop"]
 size = Vector2(640, 20)
@@ -29,6 +30,9 @@ size = Vector2(20, 120)
 offset_right = 640.0
 offset_bottom = 360.0
 color = Color(0.957, 0.937, 0.89, 1)
+
+[node name="BombLayer" type="Node2D" parent="." groups=["bomb_layer"]]
+z_index = 10
 
 [node name="ProjectileLayer" type="Node2D" parent="." groups=["projectile_layer"]]
 z_index = 20
@@ -149,7 +153,7 @@ offset_right = 420.0
 offset_bottom = 48.0
 theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
 theme_override_font_sizes/font_size = 10
-text = "WASD: di chuyển | Chuột: ngắm | Chuột trái: bắn"
+text = "WASD: di chuyển | Chuột: ngắm | Trái: bắn | Phải: bomb"
 
 [node name="HUDLayer" type="CanvasLayer" parent="."]
 layer = 10
@@ -158,4 +162,7 @@ layer = 10
 player_path = NodePath("../../PlayerTank")
 
 [node name="AmmoHUD" parent="HUDLayer" instance=ExtResource("4_ammo_hud")]
+player_path = NodePath("../../PlayerTank")
+
+[node name="BombHUD" parent="HUDLayer" instance=ExtResource("5_bomb_hud")]
 player_path = NodePath("../../PlayerTank")

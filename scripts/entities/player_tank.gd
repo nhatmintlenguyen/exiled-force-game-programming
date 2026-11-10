@@ -6,6 +6,8 @@ extends CharacterBody2D
 @onready var movement: MovementComponent = $MovementComponent
 @onready var weapon: WeaponController = $WeaponController
 @onready var dash: DashComponent = $DashComponent
+@onready var bombs: BombController = $BombController
+@onready var health: HealthComponent = $HealthComponent
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -26,6 +28,8 @@ func _physics_process(delta: float) -> void:
 	turret.aim_at(get_global_mouse_position(), delta)
 	if Input.is_action_pressed("fire"):
 		weapon.try_fire(turret.muzzle_position(), turret.aim_direction())
+	if Input.is_action_just_pressed("bomb"):
+		bombs.try_deploy(global_position)
 
 ## Chọn frame thân xe (0 đến 7) gần nhất với hướng `angle` (radian, 0 = hướng phải, dương = theo chiều kim đồng hồ).
 static func hull_frame_for(angle: float) -> int:
@@ -33,3 +37,8 @@ static func hull_frame_for(angle: float) -> int:
 
 func is_invulnerable() -> bool:
 	return dash.is_invulnerable()
+
+func take_damage(amount: float) -> bool:
+	if is_invulnerable():
+		return false
+	return health.take_damage(amount)

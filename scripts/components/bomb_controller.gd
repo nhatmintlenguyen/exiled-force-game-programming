@@ -1,0 +1,39 @@
+class_name BombController
+extends Node
+
+signal bombs_changed(remaining: int)
+
+const BOMB_SCENE: PackedScene = preload("res://scenes/projectiles/Bomb.tscn")
+
+@export var capacity: int = Constants.BOMB_COUNT
+
+var _remaining: int = 0
+
+
+func _ready() -> void:
+	_remaining = capacity
+
+
+func can_deploy() -> bool:
+	return _remaining > 0
+
+
+## Đặt bomb tại vị trí thế giới. Trả về null nếu đã dùng hết số bomb của trận.
+func try_deploy(spawn_position: Vector2) -> Bomb:
+	if not can_deploy():
+		return null
+	var bomb := BOMB_SCENE.instantiate() as Bomb
+	var bomb_layer := get_tree().get_first_node_in_group("bomb_layer") as Node2D
+	var target_parent: Node = bomb_layer if bomb_layer != null else get_tree().current_scene
+	if target_parent == null:
+		bomb.free()
+		return null
+	target_parent.add_child(bomb)
+	bomb.global_position = spawn_position
+	_remaining -= 1
+	bombs_changed.emit(_remaining)
+	return bomb
+
+
+func remaining_count() -> int:
+	return _remaining

@@ -42,9 +42,9 @@ func activate(
 		else Constants.LAYER_ENEMY_BULLET
 	)
 	collision_mask = (
-		Constants.LAYER_ENEMY_TANK | Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL
+		Constants.LAYER_ENEMY_TANK | Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL | Constants.LAYER_BOMB
 		if from_player
-		else Constants.LAYER_PLAYER_TANK | Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL
+		else Constants.LAYER_PLAYER_TANK | Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL | Constants.LAYER_BOMB
 	)
 
 	collision_shape.set_deferred("disabled", false)
@@ -62,6 +62,11 @@ func deactivate() -> void:
 func _physics_process(delta: float) -> void:
 	var collision := move_and_collide(velocity * delta)
 	if collision == null:
+		return
+	var hit_bomb := collision.get_collider() as Bomb
+	if hit_bomb != null:
+		hit_bomb.detonate()
+		_explode()
 		return
 
 	if ricochets_used < MAX_RICOCHETS and _hit_ricochet_wall(collision):

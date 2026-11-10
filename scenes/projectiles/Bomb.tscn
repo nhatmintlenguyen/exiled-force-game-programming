@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/bomb.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/projectiles/bomb_2f.png" id="2_texture"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bomb"]
+size = Vector2(16, 16)
+
+[node name="Bomb" type="StaticBody2D" groups=["bombs"]]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2_texture")
+hframes = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_bomb")

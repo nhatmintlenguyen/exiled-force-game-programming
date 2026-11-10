@@ -82,6 +82,7 @@ bomb={
 2d_physics/layer_4="EnemyBullet"
 2d_physics/layer_5="SolidWall"
 2d_physics/layer_6="BreakWall"
+2d_physics/layer_7="Bomb"
 
 [rendering]
 

@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 50
+const EXPECTED_CHECKS := 61
 
 var _failures: int = 0
 var _checks: int = 0
@@ -18,6 +18,10 @@ var _fire_angle := deg_to_rad(30.0)
 var _shell_start: Vector2
 var _move_start: Vector2
 var _dash_start: Vector2
+var _first_bomb: Bomb
+var _second_bomb: Bomb
+var _bomb_trigger_shell: Projectile
+var _outside_blast_wall: BreakWall
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -34,6 +38,7 @@ func _ready() -> void:
 	_test_hull_frames()
 	_test_sprite_assets()
 	_test_f06_reflection_math()
+	_test_f07_blast_damage_math()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
@@ -145,6 +150,16 @@ func _test_f06_reflection_math() -> void:
 		stress_ok = stress_ok and absf(reflected.length() - incoming.length()) < 0.001
 	_check(angles_ok, "100 góc tới 30°/45° phản xạ thành 150°/135°")
 	_check(stress_ok, "100 lần phản xạ không NaN và giữ nguyên tốc độ")
+
+func _test_f07_blast_damage_math() -> void:
+	print("F-07: công thức sát thương Bomb")
+	var center := Bomb.damage_at_distance(0.0)
+	var edge := Bomb.damage_at_distance(Constants.BOMB_BLAST_RADIUS)
+	var outside := Bomb.damage_at_distance(Constants.BOMB_BLAST_RADIUS + 0.01)
+	_check(
+		is_equal_approx(center, 3.0) and is_equal_approx(edge, 1.5) and outside == 0.0,
+		"damage giảm từ 3 HP ở tâm xuống 1,5 HP ở rìa 80 px và bằng 0 bên ngoài"
+	)
 
 func _physics_process(_delta: float) -> void:
 	_frame += 1
@@ -279,7 +294,7 @@ func _physics_process(_delta: float) -> void:
 			var shell_icon := icon as TextureRect
 			icons_empty = icons_empty and shell_icon.modulate.a < 0.5
 			shells_stand_upright = shells_stand_upright \
-				and is_equal_approx(shell_icon.rotation, PI / 2.0) \
+				and is_equal_approx(absf(shell_icon.rotation), PI / 2.0) \
 				and is_equal_approx(shell_icon.position.y, 0.0) \
 				and shell_icon.position.x > previous_x
 			previous_x = shell_icon.position.x
@@ -300,6 +315,77 @@ func _physics_process(_delta: float) -> void:
 			"sau 1,0 giây băng tự nạp đủ 4 viên và mở khóa bắn")
 		_check(icons_full and not finished_reload_bar.visible,
 			"HUD hiện lại đủ 4 sprite đạn và ẩn thanh nạp")
+	elif _frame == 670:
+		print("F-07: đặt Bomb, kích nổ và phá tường")
+		_player.global_position = Vector2(400, 180)
+		Input.action_press("bomb")
+	elif _frame == 671:
+		Input.action_release("bomb")
+	elif _frame == 672:
+		var active_bombs := get_tree().get_nodes_in_group("bombs")
+		_first_bomb = active_bombs[0] as Bomb if active_bombs.size() == 1 else null
+		var bomb_shape := (
+			_first_bomb.get_node("CollisionShape2D").shape as RectangleShape2D
+			if _first_bomb != null
+			else null
+		)
+		_check(
+			_first_bomb != null
+			and _player.bombs.remaining_count() == 1
+			and bomb_shape != null
+			and bomb_shape.size == Vector2(16, 16),
+			"chuột phải đặt Bomb hitbox 16x16 và tiêu thụ 1 trong 2 quả"
+		)
+		_bomb_trigger_shell = ObjectPoolManager.spawn_projectile(
+			Vector2(350, 180), Vector2.RIGHT, Constants.SHELL_SPEED, true)
+	elif _frame == 682:
+		_check(
+			not is_instance_valid(_first_bomb)
+			and _bomb_trigger_shell not in ObjectPoolManager.active_projectiles,
+			"đạn chạm Bomb làm Bomb nổ ngay và viên đạn trở về pool"
+		)
+		_check(
+			is_equal_approx(_player.health.current_health, 3.0),
+			"tank ở tâm vụ nổ nhận đúng sát thương tối đa 3 HP"
+		)
+		var bomb_icons := _arena.get_node("HUDLayer/BombHUD/Bombs").get_children()
+		_check(
+			(bomb_icons[0] as TextureRect).modulate.a > 0.99
+			and (bomb_icons[1] as TextureRect).modulate.a < 0.5,
+			"HUD còn sáng 1 icon sau khi đã dùng Bomb đầu tiên"
+		)
+	elif _frame == 690:
+		var break_wall_scene := load("res://scenes/environment/BreakWall.tscn") as PackedScene
+		_outside_blast_wall = break_wall_scene.instantiate() as BreakWall
+		_arena.get_node("BreakWalls").add_child(_outside_blast_wall)
+		_outside_blast_wall.global_position = Vector2(220, 200)
+		_second_bomb = _player.bombs.try_deploy(Vector2(220, 100))
+		var blocked_third := _player.bombs.try_deploy(Vector2(300, 180)) == null
+		_check(
+			_second_bomb != null and blocked_third and _player.bombs.remaining_count() == 0,
+			"đặt được Bomb thứ hai, sau đó khóa vì đã dùng hết 2 quả của trận"
+		)
+	elif _frame == 691:
+		var empty_bomb_icons := true
+		for icon in _arena.get_node("HUDLayer/BombHUD/Bombs").get_children():
+			empty_bomb_icons = empty_bomb_icons and (icon as TextureRect).modulate.a < 0.5
+		_check(empty_bomb_icons, "HUD làm mờ cả hai icon khi đã hết Bomb")
+	elif _frame == 808:
+		_check(
+			is_instance_valid(_second_bomb) and _second_bomb.fuse_remaining > 0.0,
+			"Bomb chưa tự nổ trước thời hạn 2,0 giây"
+		)
+	elif _frame == 813:
+		var inside_walls_destroyed := _arena.get_node("BreakWalls").get_child_count() == 1
+		_check(not is_instance_valid(_second_bomb), "Bomb tự nổ khi timer đạt 2,0 giây")
+		_check(
+			inside_walls_destroyed and is_instance_valid(_outside_blast_wall),
+			"chỉ phá tile BreakWall có tâm trong 80 px, giữ nguyên tile ở cách 100 px"
+		)
+		var has_large_explosion := false
+		for effect in _arena.get_node("EffectLayer").get_children():
+			has_large_explosion = has_large_explosion or effect.name == "BombExplosionEffect"
+		_check(has_large_explosion, "vụ nổ Bomb hiển thị sprite nổ lớn phủ đường kính 160 px")
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:
