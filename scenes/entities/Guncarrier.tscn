@@ -1,0 +1,29 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/guncarrier.gd" id="1_guncarrier"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/guncarrier_8dir.png" id="2_sprite"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/fsm/enemy_fsm.gd" id="4_fsm"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_guncarrier"]
+size = Vector2(28, 28)
+
+[node name="Guncarrier" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 51
+script = ExtResource("1_guncarrier")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_guncarrier")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2_sprite")
+hframes = 8
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3_health")
+max_health = 4.0
+
+[node name="EnemyFSM" type="Node" parent="."]
+script = ExtResource("4_fsm")

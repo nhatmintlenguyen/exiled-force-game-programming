@@ -21,6 +21,8 @@ func try_start(input_direction: Vector2) -> bool:
 	_time_remaining = dash_duration
 	stamina = 0.0
 	dash_started.emit()
+	EventBus.player_stamina_changed.emit(0.0)
+	EventBus.player_dash_started.emit()
 	return true
 
 func current_velocity(normal_velocity: Vector2) -> Vector2:
@@ -34,9 +36,11 @@ func advance(delta: float) -> void:
 		_time_remaining -= delta
 		if _time_remaining <= 0.000001:
 			_time_remaining = 0.0
+			EventBus.player_dash_completed.emit()
 		return
 	if stamina < 1.0:
 		stamina = minf(1.0, stamina + delta / recharge_duration)
+		EventBus.player_stamina_changed.emit(stamina)
 
 func is_dashing() -> bool:
 	return _time_remaining > 0.0

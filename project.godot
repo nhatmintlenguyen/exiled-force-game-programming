@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
+EventBus="*res://scripts/autoload/event_bus.gd"
 ObjectPoolManager="*res://scripts/autoload/object_pool_manager.gd"
 
 [display]

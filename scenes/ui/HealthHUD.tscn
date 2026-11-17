@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/health_hud.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_health.png" id="2_icon"]
+
+[node name="HealthHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 184.0
+offset_bottom = 52.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 24.0
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bar" type="ProgressBar" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 3.0
+offset_right = 140.0
+offset_bottom = 21.0
+value = 100.0
+show_percentage = false
+
+[node name="ValueLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 146.0
+offset_top = 2.0
+offset_right = 200.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_font_sizes/font_size = 10
+text = "6 / 6 HP"
+vertical_alignment = 1

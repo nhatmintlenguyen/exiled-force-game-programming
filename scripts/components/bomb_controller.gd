@@ -13,6 +13,7 @@ var _remaining: int = 0
 
 func _ready() -> void:
 	_remaining = capacity
+	EventBus.player_bombs_changed.emit(_remaining, capacity)
 
 
 func can_deploy() -> bool:
@@ -34,6 +35,8 @@ func try_deploy(spawn_position: Vector2) -> Bomb:
 	_remaining -= 1
 	bombs_changed.emit(_remaining)
 	bomb_deployed.emit(bomb)
+	EventBus.player_bombs_changed.emit(_remaining, capacity)
+	EventBus.player_bomb_deployed.emit(bomb)
 	return bomb
 
 

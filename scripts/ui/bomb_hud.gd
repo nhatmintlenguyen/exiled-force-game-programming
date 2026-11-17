@@ -8,20 +8,22 @@ var _icons: Array[TextureRect] = []
 
 
 func _ready() -> void:
-	_player = get_node(player_path) as PlayerTank
+	if not player_path.is_empty() and has_node(player_path):
+		_player = get_node(player_path) as PlayerTank
 	for child in $Bombs.get_children():
 		_icons.append(child as TextureRect)
-	_update_hud()
+	EventBus.player_bombs_changed.connect(_on_bombs_changed)
+	if is_instance_valid(_player):
+		_update_icons(_player.bombs.remaining_count())
+	else:
+		_update_icons(_icons.size())
 
 
-func _process(_delta: float) -> void:
-	_update_hud()
+func _on_bombs_changed(remaining: int, _capacity: int) -> void:
+	_update_icons(remaining)
 
 
-func _update_hud() -> void:
-	if not is_instance_valid(_player):
-		return
-	var remaining := _player.bombs.remaining_count()
+func _update_icons(remaining: int) -> void:
 	for i in _icons.size():
 		_icons[i].modulate = (
 			Color.WHITE

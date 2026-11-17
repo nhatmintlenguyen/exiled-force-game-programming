@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/stages/TestArena.tscn" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/stages/tutorial_director.gd" id="2_director"]
@@ -6,10 +6,18 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/tutorial/checkpoint_beacon_4f.png" id="4_checkpoint"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tutorial/shock_floor_4f.png" id="5_shock"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tutorial/training_target_2f.png" id="6_target"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HealthHUD.tscn" id="7_health_hud"]
+[ext_resource type="Script" path="res://scripts/stages/arena_navigation.gd" id="8_nav"]
 
 [node name="TrainingChamber" type="Node2D"]
 
 [node name="Stage" parent="." instance=ExtResource("1_arena")]
+
+[node name="ArenaNavigation" type="Node" parent="."]
+script = ExtResource("8_nav")
+
+[node name="Enemies" type="Node2D" parent="."]
+z_index = 15
 
 [node name="TutorialObjects" type="Node2D" parent="."]
 z_index = 5
@@ -58,6 +66,9 @@ hframes = 2
 [node name="HUDLayer" type="CanvasLayer" parent="."]
 layer = 50
 
+[node name="HealthHUD" parent="HUDLayer" instance=ExtResource("7_health_hud")]
+player_path = NodePath("../../Stage/PlayerTank")
+
 [node name="TutorialHUD" parent="HUDLayer" instance=ExtResource("3_hud")]
 
 [node name="TutorialDirector" type="Node" parent="."]
@@ -70,3 +81,4 @@ gamma_path = NodePath("../TutorialObjects/CheckpointGamma")
 bomb_marker_path = NodePath("../TutorialObjects/BombMarker")
 shock_zone_path = NodePath("../TutorialObjects/ShockZone")
 target_path = NodePath("../TutorialObjects/TrainingTarget")
+enemies_path = NodePath("../Enemies")

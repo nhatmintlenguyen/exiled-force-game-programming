@@ -9,6 +9,8 @@ enum Step {
 	RICOCHET,
 	RELOAD,
 	BOMB,
+	DUEL_STALKER,
+	DUEL_GUNCARRIER,
 	COMPLETE,
 }
 
@@ -20,6 +22,7 @@ enum Step {
 @export var bomb_marker_path: NodePath
 @export var shock_zone_path: NodePath
 @export var target_path: NodePath
+@export var enemies_path: NodePath
 
 @onready var player: PlayerTank = get_node(player_path) as PlayerTank
 @onready var hud: TutorialHUD = get_node(hud_path) as TutorialHUD
@@ -29,17 +32,23 @@ enum Step {
 @onready var bomb_marker: Sprite2D = get_node(bomb_marker_path) as Sprite2D
 @onready var shock_zone: Sprite2D = get_node(shock_zone_path) as Sprite2D
 @onready var target: Sprite2D = get_node(target_path) as Sprite2D
+@onready var enemies: Node2D = get_node_or_null(enemies_path) as Node2D
 
 var current_step: int = Step.MOVE_ALPHA
+var current_duel_enemy: EnemyBase = null
 var _dash_seen: bool = false
 var _animation_time: float = 0.0
 
 
 func _ready() -> void:
+	var hint := get_node_or_null("../Stage/Hint") as CanvasItem
+	if hint != null:
+		hint.visible = false
 	player.dash.dash_started.connect(_on_dash_started)
 	player.weapon.fired.connect(_on_weapon_fired)
 	player.weapon.reload_started.connect(_on_reload_started)
 	player.bombs.bomb_deployed.connect(_on_bomb_deployed)
+	EventBus.player_died.connect(_on_player_died)
 	for node in get_tree().get_nodes_in_group("break_walls"):
 		var wall := node as BreakWall
 		if wall != null:
@@ -81,7 +90,7 @@ func _enter_step(next_step: int) -> void:
 				"CHASSIS CALIBRATION",
 				"Asset 01, bring the chassis online. Drive to CHECKPOINT ALPHA.",
 				"[W] [A] [S] [D]",
-				"STEP 1 / 7",
+				"STEP 1 / 9",
 				0
 			)
 		Step.MOVE_BETA:
@@ -89,7 +98,7 @@ func _enter_step(next_step: int) -> void:
 				"STEERING TEST",
 				"Good. Continue through the arena to CHECKPOINT BETA.",
 				"[W] [A] [S] [D]",
-				"STEP 2 / 7",
+				"STEP 2 / 9",
 				0
 			)
 		Step.DASH_GAMMA:
@@ -98,7 +107,7 @@ func _enter_step(next_step: int) -> void:
 				"QUICK-BOOST",
 				"Cross the energized floor and reach GAMMA while boosting.",
 				"MOVE + [SPACE]",
-				"STEP 3 / 7",
+				"STEP 3 / 9",
 				2
 			)
 		Step.FIRE:
@@ -106,7 +115,7 @@ func _enter_step(next_step: int) -> void:
 				"WEAPON CALIBRATION",
 				"Aim the turret with the cursor and fire one kinetic shell.",
 				"MOUSE + [LMB]",
-				"STEP 4 / 7",
+				"STEP 4 / 9",
 				1
 			)
 		Step.RICOCHET:
@@ -114,7 +123,7 @@ func _enter_step(next_step: int) -> void:
 				"RICOCHET TEST",
 				"Bank a shell off any solid wall. One bounce is permitted.",
 				"AIM AT WALL + [LMB]",
-				"STEP 5 / 7",
+				"STEP 5 / 9",
 				1
 			)
 		Step.RELOAD:
@@ -122,7 +131,7 @@ func _enter_step(next_step: int) -> void:
 				"ORDNANCE CYCLE",
 				"Empty the four-round magazine. Reload begins automatically.",
 				"FIRE UNTIL EMPTY",
-				"STEP 6 / 7",
+				"STEP 6 / 9",
 				0
 			)
 		Step.BOMB:
@@ -130,17 +139,42 @@ func _enter_step(next_step: int) -> void:
 				"DEMOLITION TEST",
 				"Place a bomb beside the orange wall. Move clear, then shoot it or wait.",
 				"[RMB]  •  BLAST RADIUS 80",
-				"STEP 7 / 7",
+				"STEP 7 / 9",
 				2
 			)
+		Step.DUEL_STALKER:
+			hud.set_instruction(
+				"THREAT ENGAGEMENT: STALKER",
+				"Hostile drone detected! Stalkers detonate on contact. Keep distance, evade the blast radius, and destroy it.",
+				"STALKER HP: 2  •  BLAST RADIUS 80",
+				"STEP 8 / 9",
+				2
+			)
+			_spawn_duel_stalker()
+		Step.DUEL_GUNCARRIER:
+			hud.set_instruction(
+				"THREAT ENGAGEMENT: GUNCARRIER",
+				"Heavy support unit inbound! Guncarriers fire a 3-way spread. Dodge between the shells and neutralize the target.",
+				"GUNCARRIER HP: 4  •  DODGE SPREAD + FIRE",
+				"STEP 9 / 9",
+				1
+			)
+			_spawn_duel_guncarrier()
 		Step.COMPLETE:
 			hud.set_instruction(
 				"TRAINING COMPLETE",
-				"Calibration accepted. Sector Zero deployment is now authorized.",
-				"SURVIVE. COMPLETE THE MISSION.",
+				"All combat protocols verified. Sector Zero deployment is now authorized.",
+				"PRESS [ENTER] TO DEPLOY TO DROPZONE TRIAL",
 				"READY",
-				0
+				3
 			)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if current_step == Step.COMPLETE and event is InputEventKey:
+		var key_event := event as InputEventKey
+		if key_event.pressed and (key_event.keycode == KEY_ENTER or key_event.physical_keycode == KEY_ENTER):
+			get_tree().change_scene_to_file("res://scenes/stages/DropzoneTrial.tscn")
 
 
 func _on_dash_started() -> void:
@@ -171,11 +205,75 @@ func _on_bomb_deployed(_bomb: Bomb) -> void:
 			"BOMB ARMED",
 			"Clear the blast radius. The fuse detonates in two seconds, or immediately when shot.",
 			"MOVE CLEAR OR SHOOT THE BOMB",
-			"STEP 7 / 7",
+			"STEP 7 / 9",
 			2
 		)
 
 
 func _on_break_wall_destroyed() -> void:
 	if current_step == Step.BOMB:
+		_enter_step(Step.DUEL_STALKER)
+
+
+func _spawn_duel_stalker() -> void:
+	if current_duel_enemy != null and is_instance_valid(current_duel_enemy):
+		current_duel_enemy.queue_free()
+		current_duel_enemy = null
+	var stalker_scene := load("res://scenes/entities/Stalker.tscn") as PackedScene
+	if stalker_scene == null:
+		return
+	var stalker := stalker_scene.instantiate() as Stalker
+	stalker.global_position = Vector2(500, 180)
+	current_duel_enemy = stalker
+	stalker.died.connect(_on_duel_enemy_died)
+	_get_enemy_container().add_child(stalker)
+
+
+func _spawn_duel_guncarrier() -> void:
+	if current_duel_enemy != null and is_instance_valid(current_duel_enemy):
+		current_duel_enemy.queue_free()
+		current_duel_enemy = null
+	var gc_scene := load("res://scenes/entities/Guncarrier.tscn") as PackedScene
+	if gc_scene == null:
+		return
+	var gc := gc_scene.instantiate() as Guncarrier
+	gc.global_position = Vector2(500, 180)
+	current_duel_enemy = gc
+	gc.died.connect(_on_duel_enemy_died)
+	_get_enemy_container().add_child(gc)
+
+
+func _on_duel_enemy_died(enemy: EnemyBase) -> void:
+	if enemy != current_duel_enemy:
+		return
+	current_duel_enemy = null
+	# Khôi phục đầy máu cho xe người chơi sau mỗi ải đối kháng
+	player.health.current_health = player.health.max_health
+	EventBus.player_health_changed.emit(player.health.current_health, player.health.max_health)
+	if current_step == Step.DUEL_STALKER:
+		_enter_step(Step.DUEL_GUNCARRIER)
+	elif current_step == Step.DUEL_GUNCARRIER:
 		_enter_step(Step.COMPLETE)
+
+
+func _on_player_died() -> void:
+	# Khôi phục máu xe người chơi và cho thử lại bài đối kháng hiện tại nếu tử trận
+	player.health.current_health = player.health.max_health
+	player.global_position = Vector2(100, 180)
+	EventBus.player_health_changed.emit(player.health.current_health, player.health.max_health)
+	if current_duel_enemy != null and is_instance_valid(current_duel_enemy):
+		current_duel_enemy.queue_free()
+		current_duel_enemy = null
+	if current_step == Step.DUEL_STALKER:
+		_enter_step(Step.DUEL_STALKER)
+	elif current_step == Step.DUEL_GUNCARRIER:
+		_enter_step(Step.DUEL_GUNCARRIER)
+
+
+func _get_enemy_container() -> Node:
+	if enemies != null:
+		return enemies
+	var stage := get_node_or_null("../Stage")
+	if stage != null:
+		return stage
+	return get_parent()

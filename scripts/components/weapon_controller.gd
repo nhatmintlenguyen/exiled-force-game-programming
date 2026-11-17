@@ -17,15 +17,19 @@ var _reload_remaining: float = 0.0
 
 func _ready() -> void:
 	_ammo = magazine_size
+	EventBus.player_ammo_changed.emit(_ammo, magazine_size)
 
 func _physics_process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if is_reloading():
 		_reload_remaining -= delta
+		EventBus.player_reload_progress.emit(reload_progress())
 		if _reload_remaining <= 0.000001:
 			_reload_remaining = 0.0
 			_ammo = magazine_size
 			reload_completed.emit()
+			EventBus.player_ammo_changed.emit(_ammo, magazine_size)
+			EventBus.player_reload_completed.emit()
 
 func can_fire() -> bool:
 	return _cooldown <= 0.0 and _ammo > 0 and not is_reloading()
@@ -40,9 +44,11 @@ func try_fire(muzzle_pos: Vector2, direction: Vector2) -> bool:
 	_ammo -= 1
 	_cooldown = fire_interval
 	fired.emit(projectile)
+	EventBus.player_ammo_changed.emit(_ammo, magazine_size)
 	if _ammo == 0:
 		_reload_remaining = reload_duration
 		reload_started.emit()
+		EventBus.player_reload_started.emit(reload_duration)
 	return true
 
 func ammo_count() -> int:

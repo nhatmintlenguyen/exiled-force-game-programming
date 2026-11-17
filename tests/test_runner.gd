@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 73
+const EXPECTED_CHECKS := 113
 
 var _failures: int = 0
 var _checks: int = 0
@@ -25,6 +25,15 @@ var _outside_blast_wall: BreakWall
 var _training: Node
 var _tutorial_director: TutorialDirector
 var _training_player: PlayerTank
+var _wave_stage_node: Node2D
+var _wave_director: WaveDirector
+var _wave_banner: WaveBannerHUD
+var _wave_enemy_1: EnemyBase
+var _wave_shell: Projectile
+var _combat_stage: Node2D
+var _combat_player: PlayerTank
+var _test_stalker: Stalker
+var _test_guncarrier: Guncarrier
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -43,6 +52,10 @@ func _ready() -> void:
 	_test_onboarding_resources()
 	_test_f06_reflection_math()
 	_test_f07_blast_damage_math()
+	_test_f09_enemy_base()
+	_test_event_bus()
+	_test_arena_navigation()
+	_test_enemy_fsm()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
@@ -203,6 +216,79 @@ func _test_f07_blast_damage_math() -> void:
 		is_equal_approx(center, 3.0) and is_equal_approx(edge, 1.5) and outside == 0.0,
 		"damage giảm từ 3 HP ở tâm xuống 1,5 HP ở rìa 80 px và bằng 0 bên ngoài"
 	)
+
+func _test_f09_enemy_base() -> void:
+	print("F-09 / EnemyBase: khởi tạo và nhận sát thương")
+	var enemy_scene := load("res://scenes/entities/EnemyBase.tscn") as PackedScene
+	_check(enemy_scene != null, "nạp được EnemyBase scene")
+	if enemy_scene == null:
+		return
+	var enemy := enemy_scene.instantiate() as EnemyBase
+	add_child(enemy)
+	_check(enemy != null, "EnemyBase khởi tạo thành công")
+	_check(enemy.collision_layer == Constants.LAYER_ENEMY_TANK, "EnemyBase thuộc lớp va chạm LAYER_ENEMY_TANK")
+	var died_emitted := [false]
+	enemy.died.connect(func(_e): died_emitted[0] = true)
+	enemy.take_damage(1.0)
+	_check(is_equal_approx(enemy.health.current_health, 1.0), "EnemyBase nhận sát thương trừ máu chính xác (còn 1.0 HP)")
+	enemy.take_damage(1.0)
+	_check(died_emitted[0], "EnemyBase phát signal died khi máu về 0")
+
+func _test_event_bus() -> void:
+	print("EventBus: autoload và signal bus toàn cục")
+	_check(EventBus != null, "autoload EventBus đã được đăng ký và nạp thành công")
+	var ammo_received := [-1, -1]
+	var stamina_received := [-1.0]
+	var bombs_received := [-1, -1]
+	EventBus.player_ammo_changed.connect(func(c, m): ammo_received[0] = c; ammo_received[1] = m, CONNECT_ONE_SHOT)
+	EventBus.player_stamina_changed.connect(func(r): stamina_received[0] = r, CONNECT_ONE_SHOT)
+	EventBus.player_bombs_changed.connect(func(r, c): bombs_received[0] = r; bombs_received[1] = c, CONNECT_ONE_SHOT)
+	EventBus.player_ammo_changed.emit(3, 4)
+	EventBus.player_stamina_changed.emit(0.75)
+	EventBus.player_bombs_changed.emit(1, 2)
+	_check(ammo_received[0] == 3 and ammo_received[1] == 4, "EventBus truyền signal player_ammo_changed chính xác")
+	_check(is_equal_approx(stamina_received[0], 0.75), "EventBus truyền signal player_stamina_changed chính xác")
+	_check(bombs_received[0] == 1 and bombs_received[1] == 2, "EventBus truyền signal player_bombs_changed chính xác")
+
+func _test_arena_navigation() -> void:
+	print("AI Navigation: tìm đường A* trên lưới 32x18 (20x20 px)")
+	var nav := ArenaNavigation.new()
+	nav.setup_grid()
+	_check(nav.world_to_cell(Vector2(100, 180)) == Vector2i(5, 9) and nav.is_cell_solid(Vector2i(0, 0)),
+		"lưới A* ánh xạ đúng tọa độ ô 20x20 và khóa biên chu vi")
+	var direct_path := nav.find_path_world(Vector2(110, 190), Vector2(490, 190))
+	var is_straight := direct_path.size() >= 2
+	for pt in direct_path:
+		is_straight = is_straight and is_equal_approx(pt.y, 190.0)
+	_check(is_straight, "đường A* trên sân trống đi thẳng dọc theo hàng ô")
+	nav.set_cell_solid(Vector2i(15, 9), true)
+	var detour_path := nav.find_path_world(Vector2(110, 190), Vector2(490, 190))
+	var detoured := false
+	for pt in detour_path:
+		if not is_equal_approx(pt.y, 190.0):
+			detoured = true
+	nav.set_cell_solid(Vector2i(15, 9), false)
+	var restored_path := nav.find_path_world(Vector2(110, 190), Vector2(490, 190))
+	var restored_straight := restored_path.size() >= 2
+	for pt in restored_path:
+		restored_straight = restored_straight and is_equal_approx(pt.y, 190.0)
+	_check(detoured and restored_straight, "A* tự vòng qua vật cản và mở lại đường thẳng khi tường bị phá")
+	nav.free()
+
+func _test_enemy_fsm() -> void:
+	print("AI FSM: máy trạng thái hữu hạn của Iron Swarm")
+	var fsm := EnemyFSM.new()
+	var initial_ok := fsm.state == EnemyFSM.State.SPAWN
+	fsm.transition_to(EnemyFSM.State.CHASE)
+	fsm.advance(0.25)
+	var chase_ok := fsm.state == EnemyFSM.State.CHASE and is_equal_approx(fsm.state_time, 0.25)
+	fsm.transition_to(EnemyFSM.State.TELEGRAPH)
+	var telegraph_ok := fsm.state == EnemyFSM.State.TELEGRAPH and is_equal_approx(fsm.state_time, 0.0)
+	_check(initial_ok and chase_ok and telegraph_ok, "EnemyFSM chuyển trạng thái SPAWN -> CHASE -> TELEGRAPH và đặt lại bộ đếm giờ")
+	fsm.transition_to(EnemyFSM.State.DESTROYED)
+	fsm.transition_to(EnemyFSM.State.CHASE)
+	_check(fsm.state == EnemyFSM.State.DESTROYED, "EnemyFSM khóa ở trạng thái DESTROYED khi đơn vị đã bị tiêu diệt")
+	fsm.free()
 
 func _physics_process(_delta: float) -> void:
 	_frame += 1
@@ -488,15 +574,180 @@ func _physics_process(_delta: float) -> void:
 		var tutorial_bomb := _training_player.bombs.try_deploy(Vector2(220, 100))
 		if tutorial_bomb != null:
 			tutorial_bomb.detonate()
+		_check(
+			_tutorial_director.current_step == TutorialDirector.Step.DUEL_STALKER
+			and _tutorial_director.current_duel_enemy is Stalker,
+			"phá BreakWall bằng Bomb mở bài thực chiến 1: đối kháng Stalker"
+		)
+		if _tutorial_director.current_duel_enemy != null:
+			_tutorial_director.current_duel_enemy.take_damage(2.0)
+	elif _frame == 843:
+		_check(
+			_tutorial_director.current_step == TutorialDirector.Step.DUEL_GUNCARRIER
+			and _tutorial_director.current_duel_enemy is Guncarrier,
+			"hạ Stalker mở tiếp bài thực chiến 2: đối kháng Guncarrier"
+		)
+		if _tutorial_director.current_duel_enemy != null:
+			_tutorial_director.current_duel_enemy.take_damage(4.0)
+	elif _frame == 845:
 		var completion_title := _training.get_node(
 			"HUDLayer/TutorialHUD/CommsPanel/Title"
 		) as Label
 		_check(
 			_tutorial_director.current_step == TutorialDirector.Step.COMPLETE
 			and completion_title.text == "TRAINING COMPLETE",
-			"phá BreakWall bằng Bomb mới hoàn thành onboarding"
+			"hạ cả hai bot huấn luyện mới hoàn thành toàn bộ onboarding"
 		)
-	elif _frame == 842:
+	elif _frame == 846:
+		remove_child(_training)
+		_training.queue_free()
+		print("F-09: sinh địch theo wave và chuyển wave sau 2,0 s")
+		_wave_stage_node = Node2D.new()
+		add_child(_wave_stage_node)
+		var proj_layer := Node2D.new()
+		proj_layer.name = "ProjectileLayer"
+		proj_layer.add_to_group("projectile_layer")
+		_wave_stage_node.add_child(proj_layer)
+		var enemy_layer := Node2D.new()
+		enemy_layer.name = "Enemies"
+		_wave_stage_node.add_child(enemy_layer)
+
+		var banner_scene := load("res://scenes/ui/WaveBannerHUD.tscn") as PackedScene
+		_wave_banner = banner_scene.instantiate() as WaveBannerHUD
+		_wave_stage_node.add_child(_wave_banner)
+
+		_wave_director = WaveDirector.new()
+		_wave_director.enemy_container_path = NodePath("../Enemies")
+		_wave_director.wave_banner_path = NodePath("../WaveBannerHUD")
+		_wave_stage_node.add_child(_wave_director)
+		_wave_director.waves = [
+			[ { "scene": "res://scenes/entities/EnemyBase.tscn", "position": Vector2(300, 150) } ],
+			[ { "scene": "res://scenes/entities/EnemyBase.tscn", "position": Vector2(400, 200) } ]
+		]
+		_wave_director.start()
+		_check(_wave_director.current_wave_index == 0, "WaveDirector bắt đầu từ Wave 1 (index 0)")
+		_check(_wave_director.alive_enemies.size() == 1, "Wave 1 sinh đúng 1 kẻ địch tại vị trí chỉ định")
+		_check(_wave_banner.banner_title.text == "WAVE 1 / 2" and _wave_banner.banner_panel.visible, "HUD Banner hiển thị đúng tiêu đề WAVE 1 / 2")
+		_wave_enemy_1 = _wave_director.alive_enemies[0]
+		_wave_shell = ObjectPoolManager.spawn_projectile(
+			Vector2(260, 150), Vector2.RIGHT, Constants.SHELL_SPEED, true
+		)
+	elif _frame == 856:
+		_check(is_equal_approx(_wave_enemy_1.health.current_health, 1.0), "đạn người chơi bắn trúng EnemyBase gây đúng 1.0 HP sát thương")
+		_check(_wave_shell not in ObjectPoolManager.active_projectiles, "đạn phát nổ và trở về pool sau khi bắn trúng kẻ địch")
+		_wave_enemy_1.take_damage(1.0)
+		_check(_wave_director.is_intermission, "hạ hết địch Wave 1 kích hoạt trạng thái chuyển wave (intermission)")
+		_check(_wave_banner.banner_title.text == "WAVE 1 CLEARED", "HUD Banner thông báo WAVE 1 CLEARED trong thời gian chờ")
+	elif _frame == 916:
+		_check(_wave_director.is_intermission and _wave_director.current_wave_index == 0, "sau 1,0 s (60 frames) vẫn đang chờ chuyển wave, chưa sinh Wave 2")
+	elif _frame == 980:
+		_check(_wave_director.current_wave_index == 1, "sau đúng 2,0 s chuyển sang Wave 2 thành công")
+		_check(_wave_director.alive_enemies.size() == 1 and not _wave_director.is_intermission, "Wave 2 sinh đúng số lượng địch và kết thúc trạng thái intermission")
+		_check(_wave_banner.banner_title.text == "WAVE 2 / 2", "HUD Banner cập nhật tiêu đề WAVE 2 / 2")
+		_wave_director.alive_enemies[0].take_damage(2.0)
+	elif _frame == 982:
+		_check(_wave_director.is_stage_completed, "hạ hết địch ở wave cuối cùng kích hoạt hoàn thành màn chơi (stage clear)")
+		_check(_wave_banner.banner_title.text == "STAGE CLEAR", "HUD Banner hiển thị STAGE CLEAR khi hoàn thành tất cả các wave")
+		remove_child(_wave_stage_node)
+		_wave_stage_node.queue_free()
+
+		print("F-10 & F-11: Stalker, Guncarrier và Màn 02 Dropzone Trial")
+		_combat_stage = Node2D.new()
+		add_child(_combat_stage)
+		var proj_layer := Node2D.new()
+		proj_layer.name = "ProjectileLayer"
+		proj_layer.add_to_group("projectile_layer")
+		_combat_stage.add_child(proj_layer)
+		var nav := ArenaNavigation.new()
+		nav.name = "ArenaNavigation"
+		_combat_stage.add_child(nav)
+
+		var player_scene := load("res://scenes/entities/PlayerTank.tscn") as PackedScene
+		_combat_player = player_scene.instantiate() as PlayerTank
+		_combat_player.global_position = Vector2(100, 180)
+		_combat_stage.add_child(_combat_player)
+		_combat_player.set_physics_process(false)
+
+		var stalker_scene := load("res://scenes/entities/Stalker.tscn") as PackedScene
+		_test_stalker = stalker_scene.instantiate() as Stalker
+		_test_stalker.global_position = Vector2(250, 180)
+		_combat_stage.add_child(_test_stalker)
+
+		var guncarrier_scene := load("res://scenes/entities/Guncarrier.tscn") as PackedScene
+		_test_guncarrier = guncarrier_scene.instantiate() as Guncarrier
+		_test_guncarrier.global_position = Vector2(350, 180)
+		_combat_stage.add_child(_test_guncarrier)
+
+		_check(
+			_test_stalker != null and is_equal_approx(_test_stalker.max_health, 2.0) and is_equal_approx(_test_stalker.move_speed, 240.0),
+			"Stalker khởi tạo đúng thông số GDD (2 HP, 240 px/s)"
+		)
+		_check(
+			_test_guncarrier != null and is_equal_approx(_test_guncarrier.max_health, 4.0) and is_equal_approx(_test_guncarrier.move_speed, 120.0),
+			"Guncarrier khởi tạo đúng thông số GDD (4 HP, 120 px/s)"
+		)
+	elif _frame == 985:
+		_check(
+			_test_stalker.fsm.state == EnemyFSM.State.SPAWN and _test_guncarrier.fsm.state == EnemyFSM.State.SPAWN,
+			"kẻ địch mới sinh ở trạng thái SPAWN với độ trễ khởi động 1,0 s"
+		)
+	elif _frame == 1046:
+		_check(
+			_test_stalker.fsm.state == EnemyFSM.State.CHASE and _test_stalker.velocity.x < -200.0,
+			"Stalker ở trạng thái CHASE lao về phía xe người chơi với tốc độ ~240 px/s"
+		)
+		_check(
+			_test_guncarrier.fsm.state == EnemyFSM.State.TELEGRAPH,
+			"Guncarrier ở tầm ~250 px chuyển sang TELEGRAPH (1,5 s) trước khi bắn"
+		)
+		_test_stalker.global_position = Vector2(130, 180)
+	elif _frame == 1048:
+		_check(
+			_test_stalker.fsm.state == EnemyFSM.State.TELEGRAPH and _test_stalker.velocity == Vector2.ZERO,
+			"Stalker cách xe <= 40 px dừng lại và kích hoạt TELEGRAPH báo hiệu 1,5 s"
+		)
+	elif _frame == 1138:
+		var enemy_shells := 0
+		for shell in ObjectPoolManager.active_projectiles:
+			if not shell.is_player_shell:
+				enemy_shells += 1
+		_check(
+			enemy_shells == 3 and _test_guncarrier.fsm.state == EnemyFSM.State.RECOVER,
+			"Guncarrier sau 1,5 s bắn quạt 3 viên đạn địch rồi chuyển sang RECOVER"
+		)
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			if not shell.is_player_shell:
+				ObjectPoolManager.release(shell)
+	elif _frame == 1142:
+		_check(
+			not is_instance_valid(_test_stalker) and is_equal_approx(_combat_player.health.current_health, 4.0),
+			"Stalker hết 1,5 s báo hiệu tự nổ gây đúng 2 HP sát thương diện rộng lên xe trong bán kính 80 px"
+		)
+		remove_child(_combat_stage)
+		_combat_stage.queue_free()
+
+		var dropzone_scene := load("res://scenes/stages/DropzoneTrial.tscn") as PackedScene
+		var dropzone := dropzone_scene.instantiate()
+		add_child(dropzone)
+		var dz_director := dropzone.get_node("WaveDirector") as WaveDirector
+		var dz_player := dropzone.get_node("PlayerTank") as PlayerTank
+		var dz_health_hud := dropzone.get_node("HUDLayer/HealthHUD") as HealthHUD
+		_check(
+			dropzone != null and dz_director != null and dz_director.waves.size() == 2 and dz_player.global_position == Vector2(100, 200),
+			"Màn 02 DropzoneTrial nạp thành công với 2 wave và P1 tại (100, 200)"
+		)
+		_check(
+			dz_director.alive_enemies.size() == 4,
+			"DropzoneTrial Wave 1 sinh đúng 4 Stalker ở cánh phải đối diện"
+		)
+		EventBus.player_health_changed.emit(3.0, 6.0)
+		_check(
+			dz_health_hud != null and is_equal_approx(dz_health_hud.bar.value, 50.0),
+			"HealthHUD trong màn chơi cập nhật chính xác qua EventBus"
+		)
+		remove_child(dropzone)
+		dropzone.queue_free()
+	elif _frame == 1144:
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:

@@ -11,6 +11,7 @@ extends CharacterBody2D
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	EventBus.player_health_changed.emit(health.current_health, health.max_health)
 
 func _physics_process(delta: float) -> void:
 	var input_dir := Vector2(
@@ -41,4 +42,9 @@ func is_invulnerable() -> bool:
 func take_damage(amount: float) -> bool:
 	if is_invulnerable():
 		return false
-	return health.take_damage(amount)
+	var taken := health.take_damage(amount)
+	if taken:
+		EventBus.player_health_changed.emit(health.current_health, health.max_health)
+		if health.current_health <= 0.0:
+			EventBus.player_died.emit()
+	return taken

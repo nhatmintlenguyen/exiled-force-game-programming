@@ -13,6 +13,7 @@ const ENEMY_TEXTURE := preload(
 
 var is_player_shell: bool = true
 var ricochets_used: int = 0
+@export var damage: float = 1.0
 
 @onready var sprite: Sprite2D = $Shell
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -76,6 +77,11 @@ func _physics_process(delta: float) -> void:
 		_explode()
 		return
 
+	if collider != null and collider.has_method("take_damage"):
+		collider.call("take_damage", damage)
+		_explode()
+		return
+
 	if ricochets_used < MAX_RICOCHETS and _hit_ricochet_wall(collision):
 		var normal := collision.get_normal()
 		ricochets_used += 1
@@ -89,6 +95,9 @@ func _physics_process(delta: float) -> void:
 		if reflected_remainder.length_squared() > 0.0:
 			var second_collision := move_and_collide(reflected_remainder)
 			if second_collision != null:
+				var second_collider := second_collision.get_collider() as CollisionObject2D
+				if second_collider != null and second_collider.has_method("take_damage"):
+					second_collider.call("take_damage", damage)
 				_explode()
 		return
 

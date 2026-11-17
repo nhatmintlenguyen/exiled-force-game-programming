@@ -23,6 +23,23 @@ const BOMB_BLAST_RADIUS := 80.0    # px
 const BOMB_MAX_DAMAGE := 3.0       # HP tại tâm vụ nổ
 const BOMB_HITBOX_SIZE := 16.0     # px
 
+# Kẻ địch Iron Swarm (GDD mục 5.4 & 5.7)
+const ENEMY_SPAWN_WARMUP_TIME := 1.0 # giây trễ khởi động khi mới xuất hiện (GDD mục 5.4)
+const STALKER_HEALTH := 2.0
+const STALKER_SPEED := 240.0
+const STALKER_TRIGGER_RANGE := 40.0
+const STALKER_TELEGRAPH_TIME := 1.5
+const STALKER_BLAST_RADIUS := 80.0
+const STALKER_BLAST_DAMAGE := 2.0
+
+const GUNCARRIER_HEALTH := 4.0
+const GUNCARRIER_SPEED := 120.0
+const GUNCARRIER_PREFERRED_RANGE := 250.0
+const GUNCARRIER_TELEGRAPH_TIME := 1.5
+const GUNCARRIER_RECOVER_TIME := 1.0
+const GUNCARRIER_BULLET_SPEED := 200.0
+const GUNCARRIER_SPREAD_DEG := 30.0
+
 # Lớp va chạm vật lý 2D (giá trị bit; trùng tên lớp trong project.godot)
 const LAYER_PLAYER_TANK := 1 << 0
 const LAYER_ENEMY_TANK := 1 << 1
