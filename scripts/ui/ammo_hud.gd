@@ -1,8 +1,11 @@
 class_name AmmoHUD
 extends Control
 
+const HudStyle = preload("res://scripts/ui/tactical_hud_style.gd")
+
 @export var player_path: NodePath
 
+@onready var console_frame: Panel = $ConsoleFrame
 @onready var reload_bar: ProgressBar = $ReloadBar
 
 var _player: PlayerTank
@@ -10,6 +13,11 @@ var _icons: Array[TextureRect] = []
 
 
 func _ready() -> void:
+	if console_frame != null:
+		console_frame.add_theme_stylebox_override("panel", HudStyle.make_console_frame_style())
+	if reload_bar != null:
+		HudStyle.apply_bar_styles(reload_bar, HudStyle.COLOR_RELOAD_FILL, 1, 2)
+
 	if not player_path.is_empty() and has_node(player_path):
 		_player = get_node(player_path) as PlayerTank
 	for child in $Shells.get_children():
@@ -24,6 +32,7 @@ func _ready() -> void:
 		reload_bar.value = _player.weapon.reload_progress() * 100.0
 	else:
 		_update_icons(_icons.size())
+		reload_bar.visible = false
 
 
 func _on_ammo_changed(current: int, _max_capacity: int) -> void:

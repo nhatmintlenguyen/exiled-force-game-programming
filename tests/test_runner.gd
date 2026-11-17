@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 113
+const EXPECTED_CHECKS := 121
 
 var _failures: int = 0
 var _checks: int = 0
@@ -60,6 +60,7 @@ func _ready() -> void:
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
 	_test_break_walls()
+	_test_tactical_hud()
 	print("== Kiểm thử tích hợp (chạy vật lý) ==")
 
 func _test_break_walls() -> void:
@@ -71,6 +72,33 @@ func _test_break_walls() -> void:
 		var shape := wall.get_node("CollisionShape2D") as CollisionShape2D if wall != null else null
 		valid = valid and shape != null and (shape.shape as RectangleShape2D).size == Vector2(20, 20)
 	_check(valid, "arena có 3 tile BreakWall 20x20 riêng biệt trên layer BreakWall")
+
+func _test_tactical_hud() -> void:
+	print("HUD: Diegetic TankTelemetryRing & Tactical Console Cluster")
+	var health_hud := _arena.get_node_or_null("HUDLayer/HealthHUD") as HealthHUD
+	_check(
+		health_hud != null
+		and health_hud.get_node("Pips").get_child_count() == 6
+		and health_hud.bar.has_theme_stylebox_override("fill")
+		and health_hud.bar.get_theme_stylebox("fill") is StyleBoxFlat,
+		"HealthHUD có đủ 6 phân đoạn giáp (Pips) và ProgressBar dùng StyleBoxFlat tùy biến"
+	)
+	var dash_bar := _arena.get_node_or_null("HUDLayer/DashStaminaHUD/Bar") as ProgressBar
+	var reload_bar := _arena.get_node_or_null("HUDLayer/AmmoHUD/ReloadBar") as ProgressBar
+	_check(
+		dash_bar != null and dash_bar.has_theme_stylebox_override("fill") and dash_bar.get_theme_stylebox("fill") is StyleBoxFlat
+		and reload_bar != null and reload_bar.has_theme_stylebox_override("fill") and reload_bar.get_theme_stylebox("fill") is StyleBoxFlat,
+		"DashStaminaHUD/Bar và AmmoHUD/ReloadBar đều có StyleBoxFlat tùy biến"
+	)
+	var telemetry := _player.get_node_or_null("TankTelemetryRing") as TankTelemetryRing
+	_check(
+		telemetry != null
+		and is_equal_approx(telemetry.hp_current, Constants.PLAYER_MAX_HEALTH)
+		and is_equal_approx(telemetry.stamina_ratio, 1.0)
+		and telemetry.ammo_current == Constants.MAGAZINE_SIZE
+		and not telemetry.is_reloading,
+		"PlayerTank có node TankTelemetryRing đồng bộ thông số ban đầu qua EventBus"
+	)
 
 func _test_f01_normalized_velocity() -> void:
 	print("F-01: di chuyển 8 hướng chuẩn hóa")
@@ -382,6 +410,9 @@ func _physics_process(_delta: float) -> void:
 		var initial_bar := _arena.get_node("HUDLayer/DashStaminaHUD/Bar") as ProgressBar
 		_check(_player.dash.stamina_ratio() == 0.0 and initial_bar.value < 0.01,
 			"stamina và HUD cạn ngay khi Dash")
+		var dash_telemetry := _player.get_node("TankTelemetryRing") as TankTelemetryRing
+		_check(dash_telemetry.stamina_ratio < 0.01,
+			"TankTelemetryRing đồng bộ stamina_ratio về 0 khi bắt đầu Dash")
 	elif _frame == 220:
 		_check(_player.dash.is_dashing() and _player.is_invulnerable(),
 			"i-frame còn hiệu lực ở physics tick cuối của 0,35 s")
@@ -430,6 +461,9 @@ func _physics_process(_delta: float) -> void:
 		var reload_bar := ammo_hud.get_node("ReloadBar") as ProgressBar
 		_check(icons_empty and shells_stand_upright and reload_bar.visible,
 			"HUD dựng đứng 4 sprite đạn theo hàng |||| và hiện tiến trình nạp")
+		var empty_telemetry := _player.get_node("TankTelemetryRing") as TankTelemetryRing
+		_check(empty_telemetry.ammo_current == 0 and empty_telemetry.is_reloading,
+			"TankTelemetryRing đồng bộ ammo_current = 0 và bật trạng thái is_reloading")
 	elif _frame == 630:
 		var half_reload_bar := _arena.get_node("HUDLayer/AmmoHUD/ReloadBar") as ProgressBar
 		_check(_player.weapon.ammo_count() == 0 and absf(_player.weapon.reload_progress() - 0.5) < 0.02 and absf(half_reload_bar.value - 50.0) < 2.0,
@@ -444,6 +478,9 @@ func _physics_process(_delta: float) -> void:
 			"sau 1,0 giây băng tự nạp đủ 4 viên và mở khóa bắn")
 		_check(icons_full and not finished_reload_bar.visible,
 			"HUD hiện lại đủ 4 sprite đạn và ẩn thanh nạp")
+		var reloaded_telemetry := _player.get_node("TankTelemetryRing") as TankTelemetryRing
+		_check(reloaded_telemetry.ammo_current == Constants.MAGAZINE_SIZE and not reloaded_telemetry.is_reloading,
+			"TankTelemetryRing đồng bộ đầy đủ đạn và tắt is_reloading khi nạp xong")
 	elif _frame == 670:
 		print("F-07: đặt Bomb, kích nổ và phá tường")
 		_player.global_position = Vector2(400, 180)
@@ -476,6 +513,11 @@ func _physics_process(_delta: float) -> void:
 		_check(
 			is_equal_approx(_player.health.current_health, 3.0),
 			"tank ở tâm vụ nổ nhận đúng sát thương tối đa 3 HP"
+		)
+		var hurt_telemetry := _player.get_node("TankTelemetryRing") as TankTelemetryRing
+		_check(
+			is_equal_approx(hurt_telemetry.hp_current, 3.0),
+			"TankTelemetryRing đồng bộ hp_current qua EventBus khi xe nhận sát thương"
 		)
 		var bomb_icons := _arena.get_node("HUDLayer/BombHUD/Bombs").get_children()
 		_check(
@@ -541,6 +583,12 @@ func _physics_process(_delta: float) -> void:
 			not comms_panel.get_global_rect().has_point(beta_marker.global_position),
 			"Checkpoint Beta nằm ngoài vùng che của Tutorial Comms Panel"
 		)
+		var comms_rect := comms_panel.get_global_rect()
+		var no_hud_overlap := true
+		for hud_name in ["HealthHUD", "AmmoHUD", "BombHUD", "DashStaminaHUD"]:
+			var hud_ctrl := _training.get_node("Stage/HUDLayer/" + hud_name) as Control
+			no_hud_overlap = no_hud_overlap and hud_ctrl != null and not hud_ctrl.get_global_rect().intersects(comms_rect)
+		_check(no_hud_overlap, "cụm Tactical Console HUD góc dưới-trái không chồng lấn Tutorial Comms Panel")
 		_training_player.global_position = Vector2(200, 100)
 	elif _frame == 816:
 		_check(_tutorial_director.current_step == TutorialDirector.Step.MOVE_BETA,

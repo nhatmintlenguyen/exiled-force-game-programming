@@ -1,42 +1,111 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/health_hud.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_health.png" id="2_icon"]
+[ext_resource type="FontFile" path="res://assets/fonts/UbuntuSansMono-Variable.ttf" id="3_mono"]
 
 [node name="HealthHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 24.0
-offset_top = 24.0
-offset_right = 184.0
-offset_bottom = 52.0
+offset_left = 16.0
+offset_top = 250.0
+offset_right = 204.0
+offset_bottom = 280.0
 mouse_filter = 2
 script = ExtResource("1_script")
 
+[node name="ConsoleFrame" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 188.0
+offset_bottom = 30.0
+mouse_filter = 2
+
 [node name="Icon" type="TextureRect" parent="."]
 layout_mode = 0
+offset_left = 6.0
+offset_top = 5.0
 offset_right = 24.0
-offset_bottom = 24.0
+offset_bottom = 25.0
+mouse_filter = 2
 texture = ExtResource("2_icon")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Bar" type="ProgressBar" parent="."]
 layout_mode = 0
-offset_left = 30.0
-offset_top = 3.0
-offset_right = 140.0
-offset_bottom = 21.0
+offset_left = 28.0
+offset_top = 7.0
+offset_right = 134.0
+offset_bottom = 23.0
+mouse_filter = 2
 value = 100.0
 show_percentage = false
 
+[node name="Pips" type="Control" parent="."]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 7.0
+offset_right = 134.0
+offset_bottom = 23.0
+mouse_filter = 2
+
+[node name="Pip0" type="Panel" parent="Pips"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="Pip1" type="Panel" parent="Pips"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 2.0
+offset_right = 35.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="Pip2" type="Panel" parent="Pips"]
+layout_mode = 0
+offset_left = 37.0
+offset_top = 2.0
+offset_right = 52.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="Pip3" type="Panel" parent="Pips"]
+layout_mode = 0
+offset_left = 54.0
+offset_top = 2.0
+offset_right = 69.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="Pip4" type="Panel" parent="Pips"]
+layout_mode = 0
+offset_left = 71.0
+offset_top = 2.0
+offset_right = 86.0
+offset_bottom = 14.0
+mouse_filter = 2
+
+[node name="Pip5" type="Panel" parent="Pips"]
+layout_mode = 0
+offset_left = 88.0
+offset_top = 2.0
+offset_right = 103.0
+offset_bottom = 14.0
+mouse_filter = 2
+
 [node name="ValueLabel" type="Label" parent="."]
 layout_mode = 0
-offset_left = 146.0
-offset_top = 2.0
-offset_right = 200.0
-offset_bottom = 22.0
+offset_left = 137.0
+offset_top = 5.0
+offset_right = 184.0
+offset_bottom = 25.0
 theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
 text = "6 / 6 HP"
+horizontal_alignment = 2
 vertical_alignment = 1

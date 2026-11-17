@@ -6,62 +6,76 @@
 [node name="AmmoHUD" type="Control" unique_id=299724257]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 24.0
-offset_top = 286.0
-offset_right = 140.0
-offset_bottom = 318.0
+offset_left = 16.0
+offset_top = 284.0
+offset_right = 136.0
+offset_bottom = 316.0
 mouse_filter = 2
 script = ExtResource("1_script")
 
+[node name="ConsoleFrame" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 120.0
+offset_bottom = 32.0
+mouse_filter = 2
+
 [node name="Shells" type="Control" parent="." unique_id=1675001537]
 anchors_preset = 0
-offset_right = 92.0
-offset_bottom = 20.0
+offset_left = 19.0
+offset_top = 20.0
+offset_right = 101.0
+offset_bottom = 36.0
 mouse_filter = 2
 
 [node name="Shell0" type="TextureRect" parent="Shells" unique_id=202547220]
 layout_mode = 0
-offset_right = 20.0
-offset_bottom = 20.0
+offset_right = 16.0
+offset_bottom = 16.0
 rotation = -1.5707964
+mouse_filter = 2
 texture = ExtResource("2_shell")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Shell1" type="TextureRect" parent="Shells" unique_id=1313215732]
 layout_mode = 0
-offset_left = 24.0
-offset_right = 44.0
-offset_bottom = 20.0
+offset_left = 22.0
+offset_right = 38.0
+offset_bottom = 16.0
 rotation = -1.5707964
+mouse_filter = 2
 texture = ExtResource("2_shell")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Shell2" type="TextureRect" parent="Shells" unique_id=1074151374]
 layout_mode = 0
-offset_left = 48.0
-offset_right = 68.0
-offset_bottom = 20.0
+offset_left = 44.0
+offset_right = 60.0
+offset_bottom = 16.0
 rotation = -1.5707964
+mouse_filter = 2
 texture = ExtResource("2_shell")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Shell3" type="TextureRect" parent="Shells" unique_id=1472903730]
 layout_mode = 0
-offset_left = 72.0
-offset_right = 92.0
-offset_bottom = 20.0
+offset_left = 66.0
+offset_right = 82.0
+offset_bottom = 16.0
 rotation = -1.5707964
+mouse_filter = 2
 texture = ExtResource("2_shell")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="ReloadBar" type="ProgressBar" parent="." unique_id=518402838]
 layout_mode = 0
-offset_top = 24.0
-offset_right = 92.0
-offset_bottom = 30.0
+offset_left = 8.0
+offset_top = 22.0
+offset_right = 112.0
+offset_bottom = 28.0
+mouse_filter = 2
 value = 100.0
 show_percentage = false

@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/components/dash_component.gd" id="7_dash"]
 [ext_resource type="Script" path="res://scripts/components/bomb_controller.gd" id="8_bombs"]
 [ext_resource type="Script" path="res://scripts/components/health_component.gd" id="9_health"]
+[ext_resource type="Script" path="res://scripts/ui/tank_telemetry_ring.gd" id="10_telemetry"]
 [ext_resource type="Texture2D" uid="uid://d3oqt272afnt4" path="res://assets/sprites/tanks/m4_scrapper_hull_8dir.png" id="5_hull"]
 [ext_resource type="Texture2D" uid="uid://cyd01ltt2twkg" path="res://assets/sprites/tanks/m4_scrapper_turret.png" id="6_turret"]
 
@@ -49,3 +50,6 @@ script = ExtResource("8_bombs")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("9_health")
+
+[node name="TankTelemetryRing" type="Node2D" parent="."]
+script = ExtResource("10_telemetry")

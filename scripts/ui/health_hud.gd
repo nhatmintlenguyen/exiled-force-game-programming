@@ -1,18 +1,94 @@
 class_name HealthHUD
 extends Control
 
+const HudStyle = preload("res://scripts/ui/tactical_hud_style.gd")
+
+const CRITICAL_BLINK_SPEED := 10.0
+
+@export var player_path: NodePath
+
+@onready var console_frame: Panel = $ConsoleFrame
 @onready var bar: ProgressBar = $Bar
+@onready var pips_container: Control = $Pips
 @onready var value_label: Label = $ValueLabel
+
+var _frame_style: StyleBoxFlat
+var _bar_fill_style: StyleBoxFlat
+var _pip_styles: Array[StyleBoxFlat] = []
+var _is_critical := false
+var _blink_time := 0.0
 
 
 func _ready() -> void:
+	_frame_style = HudStyle.make_console_frame_style()
+	if console_frame != null:
+		console_frame.add_theme_stylebox_override("panel", _frame_style)
+	if bar != null:
+		_bar_fill_style = HudStyle.apply_bar_styles(bar, HudStyle.COLOR_HP_HIGH, 1, 2)
+	if pips_container != null:
+		for child in pips_container.get_children():
+			var pip := child as Panel
+			if pip != null:
+				var pip_style := StyleBoxFlat.new()
+				pip_style.border_color = HudStyle.COLOR_BORDER
+				pip_style.set_border_width_all(1)
+				pip_style.set_corner_radius_all(1)
+				pip.add_theme_stylebox_override("panel", pip_style)
+				_pip_styles.append(pip_style)
+
+	set_process(false)
 	EventBus.player_health_changed.connect(_on_health_changed)
-	_on_health_changed(Constants.PLAYER_MAX_HEALTH, Constants.PLAYER_MAX_HEALTH)
+
+	var initial_current := Constants.PLAYER_MAX_HEALTH
+	var initial_max := Constants.PLAYER_MAX_HEALTH
+	if not player_path.is_empty() and has_node(player_path):
+		var player := get_node(player_path) as PlayerTank
+		if is_instance_valid(player) and player.health != null:
+			initial_current = player.health.current_health
+			initial_max = player.health.max_health
+	_on_health_changed(initial_current, initial_max)
+
+
+func _process(delta: float) -> void:
+	if not _is_critical or _frame_style == null:
+		return
+	_blink_time += delta
+	var pulse := 0.5 + 0.5 * sin(_blink_time * CRITICAL_BLINK_SPEED)
+	_frame_style.border_color = HudStyle.COLOR_BORDER.lerp(HudStyle.COLOR_HP_LOW, pulse)
 
 
 func _on_health_changed(current: float, max_health: float) -> void:
 	var ratio := clampf(current / max_health, 0.0, 1.0) if max_health > 0.0 else 0.0
+	var tier_color := _color_for_health(current)
+
 	if bar != null:
 		bar.value = ratio * 100.0
+	if _bar_fill_style != null:
+		_bar_fill_style.bg_color = tier_color
+
+	var active_pips := int(ceil(current))
+	for i in _pip_styles.size():
+		if i < active_pips:
+			_pip_styles[i].bg_color = tier_color
+			_pip_styles[i].border_color = HudStyle.COLOR_BORDER
+		else:
+			_pip_styles[i].bg_color = Color(0.118, 0.161, 0.231, 0.72)
+			_pip_styles[i].border_color = HudStyle.COLOR_BORDER
+
 	if value_label != null:
 		value_label.text = "%d / %d HP" % [int(ceil(current)), int(ceil(max_health))]
+
+	_is_critical = current <= 2.0
+	set_process(_is_critical)
+	if not _is_critical:
+		_blink_time = 0.0
+		if _frame_style != null:
+			_frame_style.border_color = HudStyle.COLOR_BORDER
+
+
+func _color_for_health(current: float) -> Color:
+	if current > 4.0:
+		return HudStyle.COLOR_HP_HIGH
+	if current > 2.0:
+		return HudStyle.COLOR_HP_MID
+	return HudStyle.COLOR_HP_LOW

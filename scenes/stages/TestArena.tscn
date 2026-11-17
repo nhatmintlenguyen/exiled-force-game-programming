@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/DashStaminaHUD.tscn" id="3_dash_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/AmmoHUD.tscn" id="4_ammo_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/BombHUD.tscn" id="5_bomb_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HealthHUD.tscn" id="6_health_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_WallTop"]
 size = Vector2(640, 20)
@@ -157,6 +158,8 @@ text = "WASD: MOVE | MOUSE: AIM | LMB: FIRE | RMB: BOMB"
 
 [node name="HUDLayer" type="CanvasLayer" parent="."]
 layer = 10
+
+[node name="HealthHUD" parent="HUDLayer" instance=ExtResource("6_health_hud")]
 
 [node name="DashStaminaHUD" parent="HUDLayer" instance=ExtResource("3_dash_hud")]
 player_path = NodePath("../../PlayerTank")

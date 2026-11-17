@@ -1,13 +1,19 @@
 class_name BombHUD
 extends Control
 
+const HudStyle = preload("res://scripts/ui/tactical_hud_style.gd")
+
 @export var player_path: NodePath
+
+@onready var console_frame: Panel = $ConsoleFrame
 
 var _player: PlayerTank
 var _icons: Array[TextureRect] = []
 
 
 func _ready() -> void:
+	if console_frame != null:
+		console_frame.add_theme_stylebox_override("panel", HudStyle.make_console_frame_style())
 	if not player_path.is_empty() and has_node(player_path):
 		_player = get_node(player_path) as PlayerTank
 	for child in $Bombs.get_children():
