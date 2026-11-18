@@ -44,6 +44,8 @@ func _ready() -> void:
 	var hint := get_node_or_null("../Stage/Hint") as CanvasItem
 	if hint != null:
 		hint.visible = false
+	hud.comms_opened.connect(_on_comms_opened)
+	hud.comms_dismissed.connect(_on_comms_dismissed)
 	player.dash.dash_started.connect(_on_dash_started)
 	player.weapon.fired.connect(_on_weapon_fired)
 	player.weapon.reload_started.connect(_on_reload_started)
@@ -91,7 +93,8 @@ func _enter_step(next_step: int) -> void:
 				"Asset 01, bring the chassis online. Drive to CHECKPOINT ALPHA.",
 				"[W] [A] [S] [D]",
 				"STEP 1 / 9",
-				0
+				0,
+				"Drive to Checkpoint Alpha"
 			)
 		Step.MOVE_BETA:
 			hud.set_instruction(
@@ -99,7 +102,8 @@ func _enter_step(next_step: int) -> void:
 				"Good. Continue through the arena to CHECKPOINT BETA.",
 				"[W] [A] [S] [D]",
 				"STEP 2 / 9",
-				0
+				0,
+				"Drive to Checkpoint Beta"
 			)
 		Step.DASH_GAMMA:
 			_dash_seen = false
@@ -108,7 +112,8 @@ func _enter_step(next_step: int) -> void:
 				"Cross the energized floor and reach GAMMA while boosting.",
 				"MOVE + [SPACE]",
 				"STEP 3 / 9",
-				2
+				2,
+				"Dash across zone to Gamma"
 			)
 		Step.FIRE:
 			hud.set_instruction(
@@ -116,7 +121,8 @@ func _enter_step(next_step: int) -> void:
 				"Aim the turret with the cursor and fire one kinetic shell.",
 				"MOUSE + [LMB]",
 				"STEP 4 / 9",
-				1
+				1,
+				"Aim & fire 1 kinetic shell"
 			)
 		Step.RICOCHET:
 			hud.set_instruction(
@@ -124,7 +130,8 @@ func _enter_step(next_step: int) -> void:
 				"Bank a shell off any solid wall. One bounce is permitted.",
 				"AIM AT WALL + [LMB]",
 				"STEP 5 / 9",
-				1
+				1,
+				"Bounce 1 shell off a wall"
 			)
 		Step.RELOAD:
 			hud.set_instruction(
@@ -132,49 +139,71 @@ func _enter_step(next_step: int) -> void:
 				"Empty the four-round magazine. Reload begins automatically.",
 				"FIRE UNTIL EMPTY",
 				"STEP 6 / 9",
-				0
+				0,
+				"Fire until magazine empties"
 			)
 		Step.BOMB:
 			hud.set_instruction(
 				"DEMOLITION TEST",
 				"Place a bomb beside the orange wall. Move clear, then shoot it or wait.",
-				"[RMB]  •  BLAST RADIUS 80",
+				"[RMB] • BLAST RADIUS 80",
 				"STEP 7 / 9",
-				2
+				2,
+				"Bomb the orange break wall"
 			)
 		Step.DUEL_STALKER:
 			hud.set_instruction(
 				"THREAT ENGAGEMENT: STALKER",
 				"Hostile drone detected! Stalkers detonate on contact. Keep distance, evade the blast radius, and destroy it.",
-				"STALKER HP: 2  •  BLAST RADIUS 80",
+				"STALKER: 2 HP • EVADE BLAST",
 				"STEP 8 / 9",
-				2
+				2,
+				"Destroy the Stalker"
 			)
 			_spawn_duel_stalker()
 		Step.DUEL_GUNCARRIER:
 			hud.set_instruction(
 				"THREAT ENGAGEMENT: GUNCARRIER",
 				"Heavy support unit inbound! Guncarriers fire a 3-way spread. Dodge between the shells and neutralize the target.",
-				"GUNCARRIER HP: 4  •  DODGE SPREAD + FIRE",
+				"GUNCARRIER: 4 HP • DODGE 3-WAY",
 				"STEP 9 / 9",
-				1
+				1,
+				"Destroy the Guncarrier"
 			)
 			_spawn_duel_guncarrier()
 		Step.COMPLETE:
 			hud.set_instruction(
 				"TRAINING COMPLETE",
 				"All combat protocols verified. Sector Zero deployment is now authorized.",
-				"PRESS [ENTER] TO DEPLOY TO DROPZONE TRIAL",
+				"PRESS [ENTER] TO DEPLOY",
 				"READY",
-				3
+				3,
+				"Deploy to Dropzone Trial"
 			)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if current_step == Step.COMPLETE and event is InputEventKey:
+	if current_step == Step.COMPLETE and not hud.is_comms_open() and event is InputEventKey:
 		var key_event := event as InputEventKey
-		if key_event.pressed and (key_event.keycode == KEY_ENTER or key_event.physical_keycode == KEY_ENTER):
+		if key_event.pressed and not key_event.echo and (
+			key_event.keycode == KEY_ENTER
+			or key_event.physical_keycode == KEY_ENTER
+			or key_event.keycode == KEY_KP_ENTER
+			or key_event.physical_keycode == KEY_KP_ENTER
+		):
 			get_tree().change_scene_to_file("res://scenes/stages/DropzoneTrial.tscn")
+
+
+func _on_comms_opened() -> void:
+	player.set_input_locked(true)
+	if current_duel_enemy != null and is_instance_valid(current_duel_enemy):
+		current_duel_enemy.set_physics_process(false)
+
+
+func _on_comms_dismissed() -> void:
+	player.set_input_locked(false)
+	if current_duel_enemy != null and is_instance_valid(current_duel_enemy):
+		current_duel_enemy.set_physics_process(true)
 
 
 func _on_dash_started() -> void:
@@ -201,12 +230,10 @@ func _on_reload_started() -> void:
 
 func _on_bomb_deployed(_bomb: Bomb) -> void:
 	if current_step == Step.BOMB:
-		hud.set_instruction(
-			"BOMB ARMED",
-			"Clear the blast radius. The fuse detonates in two seconds, or immediately when shot.",
-			"MOVE CLEAR OR SHOOT THE BOMB",
-			"STEP 7 / 9",
-			2
+		hud.update_objective(
+			"Move clear or shoot bomb",
+			"FUSE 2s  •  BLAST RADIUS 80",
+			"STEP 7 / 9"
 		)
 
 
@@ -227,6 +254,8 @@ func _spawn_duel_stalker() -> void:
 	current_duel_enemy = stalker
 	stalker.died.connect(_on_duel_enemy_died)
 	_get_enemy_container().add_child(stalker)
+	if hud.is_comms_open():
+		stalker.set_physics_process(false)
 
 
 func _spawn_duel_guncarrier() -> void:
@@ -241,6 +270,8 @@ func _spawn_duel_guncarrier() -> void:
 	current_duel_enemy = gc
 	gc.died.connect(_on_duel_enemy_died)
 	_get_enemy_container().add_child(gc)
+	if hud.is_comms_open():
+		gc.set_physics_process(false)
 
 
 func _on_duel_enemy_died(enemy: EnemyBase) -> void:

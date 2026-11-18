@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 121
+const EXPECTED_CHECKS := 127
 
 var _failures: int = 0
 var _checks: int = 0
@@ -589,6 +589,35 @@ func _physics_process(_delta: float) -> void:
 			var hud_ctrl := _training.get_node("Stage/HUDLayer/" + hud_name) as Control
 			no_hud_overlap = no_hud_overlap and hud_ctrl != null and not hud_ctrl.get_global_rect().intersects(comms_rect)
 		_check(no_hud_overlap, "cụm Tactical Console HUD góc dưới-trái không chồng lấn Tutorial Comms Panel")
+		var tutorial_hud := _training.get_node("HUDLayer/TutorialHUD") as TutorialHUD
+		var objective_panel := _training.get_node("HUDLayer/TutorialHUD/ObjectivePanel") as Control
+		var objective_text := _training.get_node("HUDLayer/TutorialHUD/ObjectivePanel/ObjectiveText") as Label
+		_check(
+			comms_panel.visible and not objective_panel.visible and _training_player.input_locked,
+			"khi Handler Vane bắt đầu nói, CommsPanel hiện, ObjectivePanel ẩn và khóa input xe"
+		)
+		tutorial_hud.advance_or_dismiss()
+		_check(
+			tutorial_hud.is_typing_complete() and comms_panel.visible and not objective_panel.visible,
+			"bấm lần 1 khi đang gõ chữ sẽ hiện đủ câu thoại trước khi đóng"
+		)
+		tutorial_hud.advance_or_dismiss()
+		var obj_rect := objective_panel.get_global_rect()
+		_check(
+			not comms_panel.visible
+			and objective_panel.visible
+			and not _training_player.input_locked
+			and objective_text.text == "Drive to Checkpoint Alpha"
+			and obj_rect.position.x >= 400.0
+			and obj_rect.position.y <= 20.0,
+			"bấm tiếp sau khi nói xong sẽ tắt CommsPanel, mở khóa xe và hiện ObjectivePanel gọn ở góc trên-phải"
+		)
+		var target_sprite := _training.get_node("TutorialObjects/TrainingTarget") as Sprite2D
+		var obj_clear := not obj_rect.has_point(target_sprite.global_position)
+		for hud_name in ["HealthHUD", "AmmoHUD", "BombHUD", "DashStaminaHUD"]:
+			var hud_ctrl := _training.get_node("Stage/HUDLayer/" + hud_name) as Control
+			obj_clear = obj_clear and hud_ctrl != null and not hud_ctrl.get_global_rect().intersects(obj_rect)
+		_check(obj_clear, "ObjectivePanel góc trên-phải không che TrainingTarget và không đè cụm HUD")
 		_training_player.global_position = Vector2(200, 100)
 	elif _frame == 816:
 		_check(_tutorial_director.current_step == TutorialDirector.Step.MOVE_BETA,
@@ -619,13 +648,27 @@ func _physics_process(_delta: float) -> void:
 		_check(_tutorial_director.current_step == TutorialDirector.Step.BOMB,
 			"hết băng và bắt đầu reload mới mở bài Bomb")
 	elif _frame == 841:
+		var tutorial_hud_bomb := _training.get_node("HUDLayer/TutorialHUD") as TutorialHUD
+		tutorial_hud_bomb.dismiss_comms()
 		var tutorial_bomb := _training_player.bombs.try_deploy(Vector2(220, 100))
+		var bomb_obj_text := _training.get_node("HUDLayer/TutorialHUD/ObjectivePanel/ObjectiveText") as Label
+		_check(
+			not tutorial_hud_bomb.is_comms_open() and bomb_obj_text.text == "Move clear or shoot bomb",
+			"đặt Bomb chỉ cập nhật ObjectivePanel góc trên-phải, không bật lại CommsPanel che màn hình"
+		)
 		if tutorial_bomb != null:
 			tutorial_bomb.detonate()
 		_check(
 			_tutorial_director.current_step == TutorialDirector.Step.DUEL_STALKER
 			and _tutorial_director.current_duel_enemy is Stalker,
 			"phá BreakWall bằng Bomb mở bài thực chiến 1: đối kháng Stalker"
+		)
+		var stalker_paused_during_comms := not _tutorial_director.current_duel_enemy.is_physics_processing()
+		tutorial_hud_bomb.dismiss_comms()
+		var stalker_active_after_dismiss := _tutorial_director.current_duel_enemy.is_physics_processing()
+		_check(
+			stalker_paused_during_comms and stalker_active_after_dismiss,
+			"Stalker tạm đứng yên khi CommsPanel đang mở và chỉ lao tới sau khi người chơi đóng thoại"
 		)
 		if _tutorial_director.current_duel_enemy != null:
 			_tutorial_director.current_duel_enemy.take_damage(2.0)

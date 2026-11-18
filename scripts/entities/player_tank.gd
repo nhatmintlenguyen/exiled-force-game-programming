@@ -9,15 +9,35 @@ extends CharacterBody2D
 @onready var bombs: BombController = $BombController
 @onready var health: HealthComponent = $HealthComponent
 
+var input_locked: bool = false
+var _wait_fire_release: bool = false
+var _wait_dash_release: bool = false
+
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	EventBus.player_health_changed.emit(health.current_health, health.max_health)
 
+func set_input_locked(locked: bool) -> void:
+	input_locked = locked
+	if locked:
+		velocity = Vector2.ZERO
+	else:
+		_wait_fire_release = Input.is_action_pressed("fire")
+		_wait_dash_release = Input.is_action_pressed("dash")
+
 func _physics_process(delta: float) -> void:
+	if input_locked:
+		velocity = Vector2.ZERO
+		return
+	if _wait_fire_release and not Input.is_action_pressed("fire"):
+		_wait_fire_release = false
+	if _wait_dash_release and not Input.is_action_pressed("dash"):
+		_wait_dash_release = false
+
 	var input_dir := Vector2(
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_up", "move_down"))
-	if Input.is_action_just_pressed("dash"):
+	if not _wait_dash_release and Input.is_action_just_pressed("dash"):
 		dash.try_start(input_dir)
 	var normal_velocity := movement.velocity_from_input(input_dir)
 	velocity = dash.current_velocity(normal_velocity)
@@ -27,7 +47,7 @@ func _physics_process(delta: float) -> void:
 	dash.advance(delta)
 
 	turret.aim_at(get_global_mouse_position(), delta)
-	if Input.is_action_pressed("fire"):
+	if not _wait_fire_release and Input.is_action_pressed("fire"):
 		weapon.try_fire(turret.muzzle_position(), turret.aim_direction())
 	if Input.is_action_just_pressed("bomb"):
 		bombs.try_deploy(global_position)

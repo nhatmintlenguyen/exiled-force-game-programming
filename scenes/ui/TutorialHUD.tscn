@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/tutorial_hud.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/handler_vane_4f.png" id="2_handler"]
@@ -23,6 +23,20 @@ corner_radius_bottom_left = 7
 shadow_color = Color(0.149, 0.208, 0.29, 0.3)
 shadow_size = 5
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_objective"]
+bg_color = Color(0.918, 0.941, 0.957, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0.149, 0.208, 0.29, 0.25)
+shadow_size = 3
+
 [node name="TutorialHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -36,8 +50,8 @@ script = ExtResource("1_script")
 
 [node name="CommsPanel" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 312.0
-offset_top = 230.0
+offset_left = 276.0
+offset_top = 216.0
 offset_right = 624.0
 offset_bottom = 344.0
 mouse_filter = 2
@@ -46,9 +60,9 @@ theme_override_styles/panel = SubResource("StyleBox_comms")
 [node name="Portrait" type="TextureRect" parent="CommsPanel"]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 14.0
+offset_top = 16.0
 offset_right = 92.0
-offset_bottom = 96.0
+offset_bottom = 98.0
 mouse_filter = 2
 texture = SubResource("AtlasTexture_handler")
 expand_mode = 1
@@ -58,21 +72,21 @@ stretch_mode = 5
 layout_mode = 0
 offset_left = 102.0
 offset_top = 10.0
-offset_right = 294.0
-offset_bottom = 29.0
+offset_right = 336.0
+offset_bottom = 26.0
 theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "CHASSIS CALIBRATION"
 
 [node name="Message" type="RichTextLabel" parent="CommsPanel"]
 layout_mode = 0
 offset_left = 102.0
-offset_top = 31.0
-offset_right = 298.0
-offset_bottom = 76.0
+offset_top = 28.0
+offset_right = 336.0
+offset_bottom = 82.0
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.149, 0.208, 0.29, 1)
-theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/normal_font_size = 10
 text = "Asset 01, bring the chassis online. Drive to CHECKPOINT ALPHA."
 fit_content = true
 scroll_active = false
@@ -80,22 +94,101 @@ scroll_active = false
 [node name="Prompt" type="Label" parent="CommsPanel"]
 layout_mode = 0
 offset_left = 102.0
-offset_top = 79.0
-offset_right = 298.0
-offset_bottom = 99.0
+offset_top = 86.0
+offset_right = 336.0
+offset_bottom = 102.0
 theme_override_colors/font_color = Color(0.706, 0.439, 0.063, 1)
 theme_override_fonts/font = ExtResource("4_mono")
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 9
 text = "[W] [A] [S] [D]"
+
+[node name="ContinueHint" type="Label" parent="CommsPanel"]
+layout_mode = 0
+offset_left = 102.0
+offset_top = 106.0
+offset_right = 336.0
+offset_bottom = 121.0
+theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 8
+text = "SPACE / ENTER / CLICK TO CONTINUE  >"
+horizontal_alignment = 2
 
 [node name="Progress" type="Label" parent="CommsPanel"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 94.0
-offset_right = 88.0
-offset_bottom = 109.0
+offset_left = 10.0
+offset_top = 102.0
+offset_right = 92.0
+offset_bottom = 118.0
 theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
 theme_override_fonts/font = ExtResource("4_mono")
 theme_override_font_sizes/font_size = 9
-text = "STEP 1 / 7"
+text = "STEP 1 / 9"
 horizontal_alignment = 1
+
+[node name="ObjectivePanel" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 424.0
+offset_top = 8.0
+offset_right = 628.0
+offset_bottom = 58.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_objective")
+
+[node name="AccentBar" type="ColorRect" parent="ObjectivePanel"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 5.0
+offset_right = 7.0
+offset_bottom = 45.0
+mouse_filter = 2
+color = Color(0.114, 0.373, 0.878, 1)
+
+[node name="ObjectiveHeader" type="Label" parent="ObjectivePanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 112.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 8
+text = "OBJECTIVE"
+
+[node name="ObjectiveProgress" type="Label" parent="ObjectivePanel"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 4.0
+offset_right = 196.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 8
+text = "STEP 1 / 9"
+horizontal_alignment = 2
+
+[node name="ObjectiveText" type="Label" parent="ObjectivePanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 16.0
+offset_right = 196.0
+offset_bottom = 33.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_font_sizes/font_size = 10
+text = "Drive to Checkpoint Alpha"
+
+[node name="ObjectivePrompt" type="Label" parent="ObjectivePanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 33.0
+offset_right = 196.0
+offset_bottom = 46.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.706, 0.439, 0.063, 1)
+theme_override_fonts/font = ExtResource("4_mono")
+theme_override_font_sizes/font_size = 8
+text = "[W] [A] [S] [D]"
