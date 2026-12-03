@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 127
+const EXPECTED_CHECKS := 156
 
 var _failures: int = 0
 var _checks: int = 0
@@ -34,6 +34,10 @@ var _combat_stage: Node2D
 var _combat_player: PlayerTank
 var _test_stalker: Stalker
 var _test_guncarrier: Guncarrier
+var _sniper_stage: Node2D
+var _sniper_player: PlayerTank
+var _test_sniper: SniperStrider
+var _sniper_shell: Projectile
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -56,6 +60,7 @@ func _ready() -> void:
 	_test_event_bus()
 	_test_arena_navigation()
 	_test_enemy_fsm()
+	_test_f17_game_manager()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
@@ -317,6 +322,65 @@ func _test_enemy_fsm() -> void:
 	fsm.transition_to(EnemyFSM.State.CHASE)
 	_check(fsm.state == EnemyFSM.State.DESTROYED, "EnemyFSM khóa ở trạng thái DESTROYED khi đơn vị đã bị tiêu diệt")
 	fsm.free()
+
+
+func _test_f17_game_manager() -> void:
+	print("F-17: GameManager, sao theo thời gian, lưu tiến trình và mở khóa màn chơi")
+	GameManager.auto_save_enabled = false
+	GameManager.reset_progress()
+	_check(GameManager != null and GameManager.STAGES.size() == 10,
+		"GameManager autoload đã đăng ký với đủ 10 màn chơi theo GDD")
+	_check(
+		GameManager.compute_stars(1, 500.0) == 3
+		and GameManager.compute_stars(2, 67.0) == 3
+		and GameManager.compute_stars(2, 90.0) == 2
+		and GameManager.compute_stars(2, 120.0) == 1,
+		"Công thức tính sao chuẩn GDD: Màn 1 luôn 3★; Màn 2 (P=90s): 67s->3★, 90s->2★, 120s->1★"
+	)
+	GameManager.record_stage_clear(2, 120.0)
+	var unlocked_3 := GameManager.is_stage_unlocked(3)
+	GameManager.record_stage_clear(2, 60.0)
+	GameManager.record_stage_clear(2, 130.0)
+	_check(
+		unlocked_3 and int(GameManager.best_stars.get(2, 0)) == 3,
+		"Chơi lại giữ nguyên sao tốt nhất (best_stars) và mở khóa tuần tự màn kế tiếp"
+	)
+	GameManager.reset_progress()
+	GameManager.highest_unlocked_stage = 10
+	for s in range(1, 10):
+		GameManager.best_stars[s] = 2 # tổng 18★ < 19★
+	var locked_below_19 := not GameManager.is_stage_unlocked(10)
+	GameManager.best_stars[9] = 3 # tổng 19★
+	var unlocked_at_19 := GameManager.is_stage_unlocked(10)
+	_check(locked_below_19 and unlocked_at_19,
+		"Màn 10 Boss chỉ mở khi tổng sao Màn 1-9 >= 19/27")
+	GameManager.reset_progress()
+	GameManager.dev_unlock_all = true
+	var dev_ok := true
+	for sid in range(1, 10):
+		dev_ok = dev_ok and GameManager.is_stage_unlocked(sid)
+	_check(dev_ok and not GameManager.is_stage_unlocked(10),
+		"Chế độ DEV Unlock All mở khóa ngay mọi màn đã triển khai (Màn 1-9)")
+
+	GameManager.save_path = "user://test_save_progress.cfg"
+	GameManager.auto_save_enabled = true
+	GameManager.clear_saved_progress()
+	GameManager.mark_intro_seen()
+	GameManager.record_stage_clear(1, 0.0)
+	GameManager.record_stage_clear(2, 62.5)
+	GameManager.reset_progress()
+	GameManager.load_progress()
+	var save_ok := (
+		GameManager.has_seen_intro
+		and GameManager.highest_unlocked_stage == 3
+		and int(GameManager.best_stars.get(2, 0)) == 3
+		and is_equal_approx(float(GameManager.best_times.get(2, 0.0)), 62.5)
+	)
+	GameManager.clear_saved_progress()
+	GameManager.save_path = GameManager.DEFAULT_SAVE_PATH
+	GameManager.auto_save_enabled = false
+	GameManager.reset_progress()
+	_check(save_ok, "Cơ chế lưu/tải tiến trình xuống đĩa (ConfigFile) khôi phục đúng sao, thời gian và màn đã mở")
 
 func _physics_process(_delta: float) -> void:
 	_frame += 1
@@ -838,7 +902,279 @@ func _physics_process(_delta: float) -> void:
 		)
 		remove_child(dropzone)
 		dropzone.queue_free()
-	elif _frame == 1144:
+
+		print("F-12: Sniper Strider và đạn xuyên 650 px/s")
+		_sniper_stage = Node2D.new()
+		add_child(_sniper_stage)
+		var sniper_proj_layer := Node2D.new()
+		sniper_proj_layer.name = "ProjectileLayer"
+		sniper_proj_layer.add_to_group("projectile_layer")
+		_sniper_stage.add_child(sniper_proj_layer)
+		var sniper_nav := ArenaNavigation.new()
+		sniper_nav.name = "ArenaNavigation"
+		_sniper_stage.add_child(sniper_nav)
+
+		var sniper_wall := StaticBody2D.new()
+		sniper_wall.position = Vector2(40, 180)
+		sniper_wall.collision_layer = Constants.LAYER_SOLID_WALL
+		sniper_wall.collision_mask = 0
+		var sniper_wall_shape := CollisionShape2D.new()
+		var sniper_wall_rect := RectangleShape2D.new()
+		sniper_wall_rect.size = Vector2(20, 120)
+		sniper_wall_shape.shape = sniper_wall_rect
+		sniper_wall.add_child(sniper_wall_shape)
+		_sniper_stage.add_child(sniper_wall)
+
+		var sp_scene := load("res://scenes/entities/PlayerTank.tscn") as PackedScene
+		_sniper_player = sp_scene.instantiate() as PlayerTank
+		_sniper_player.global_position = Vector2(150, 180)
+		_sniper_stage.add_child(_sniper_player)
+		_sniper_player.set_physics_process(false)
+
+		var sniper_scene := load("res://scenes/entities/SniperStrider.tscn") as PackedScene
+		_test_sniper = sniper_scene.instantiate() as SniperStrider
+		_test_sniper.global_position = Vector2(450, 180)
+		_sniper_stage.add_child(_test_sniper)
+
+		_check(
+			_test_sniper != null and is_equal_approx(_test_sniper.max_health, 3.0) and is_equal_approx(_test_sniper.move_speed, 60.0),
+			"Sniper Strider khởi tạo đúng thông số GDD (3 HP, 60 px/s)"
+		)
+	elif _frame == 1145:
+		_check(
+			_test_sniper.fsm.state == EnemyFSM.State.SPAWN,
+			"Sniper Strider mới sinh ở trạng thái SPAWN"
+		)
+	elif _frame == 1206:
+		_check(
+			_test_sniper.fsm.state == EnemyFSM.State.TELEGRAPH and _test_sniper.velocity == Vector2.ZERO,
+			"Sniper Strider có đường ngắm trực tiếp chuyển sang TELEGRAPH (laser đỏ 2,0 s) và đứng yên"
+		)
+	elif _frame == 1310:
+		_check(
+			_test_sniper.fsm.state == EnemyFSM.State.TELEGRAPH and _test_sniper._aim_locked,
+			"Sniper Strider khóa tia ngắm trước khi bóp cò để người chơi kịp né/Dash"
+		)
+	elif _frame == 1327:
+		_sniper_shell = null
+		for shell in ObjectPoolManager.active_projectiles:
+			if not shell.is_player_shell and shell.is_piercing:
+				_sniper_shell = shell
+				break
+		_check(
+			_sniper_shell != null
+			and is_equal_approx(_sniper_shell.velocity.length(), 650.0)
+			and is_equal_approx(_sniper_shell.damage, 2.0)
+			and _test_sniper.fsm.state == EnemyFSM.State.RECOVER,
+			"Sniper Strider sau 2,0 s laser bắn đạn xuyên 650 px/s (2 HP) và chuyển sang RECOVER"
+		)
+		_check(
+			_sniper_shell != null and _sniper_shell.sprite.texture == Projectile.SNIPER_PIERCE_TEXTURE,
+			"Đạn xuyên Sniper dùng đúng sprite shell_sniper_pierce.png (F-18)"
+		)
+	elif _frame == 1356:
+		_check(
+			is_equal_approx(_sniper_player.health.current_health, 4.0)
+			and _sniper_shell in ObjectPoolManager.active_projectiles,
+			"Đạn xuyên Sniper gây đúng 2 HP lên PlayerTank và tiếp tục bay xuyên qua mục tiêu"
+		)
+	elif _frame == 1365:
+		_check(
+			_sniper_shell not in ObjectPoolManager.active_projectiles,
+			"Đạn xuyên Sniper dừng và về pool khi chạm tường đặc (không ricochet)"
+		)
+		var reused_shell := ObjectPoolManager.spawn_projectile(
+			Vector2(200, 100), Vector2.RIGHT, Constants.SHELL_SPEED, true
+		)
+		_check(
+			reused_shell != null
+			and not reused_shell.is_piercing
+			and is_equal_approx(reused_shell.damage, 1.0)
+			and reused_shell.sprite.texture == Projectile.PLAYER_TEXTURE,
+			"Pool đặt lại sát thương 1 HP, sprite người chơi và tắt piercing khi tái sử dụng đạn Sniper"
+		)
+		ObjectPoolManager.release(reused_shell)
+		remove_child(_sniper_stage)
+		_sniper_stage.queue_free()
+
+		print("F-17 & Màn 03-09: MainMenu, StageSelectMenu, StageResultHUD và luồng thắng/thua")
+		GameManager.reset_progress()
+		var main_menu_scene := load("res://scenes/ui/MainMenu.tscn") as PackedScene
+		var main_menu := main_menu_scene.instantiate() as MainMenu
+		add_child(main_menu)
+		var fresh_ok := (
+			main_menu.continue_button.text == "START CAMPAIGN"
+			and not main_menu.new_campaign_button.visible
+		)
+		GameManager.mark_intro_seen()
+		GameManager.record_stage_clear(1, 0.0)
+		GameManager.record_stage_clear(2, 60.0)
+		main_menu.refresh()
+		var saved_ok := (
+			main_menu.continue_button.text.contains("03 CROSSFIRE TRENCHES")
+			and main_menu.new_campaign_button.visible
+			and main_menu.stars_label.text.contains("6 / 27")
+		)
+		_check(fresh_ok and saved_ok,
+			"MainMenu hiển thị đúng trạng thái New Deployment và Continue theo dữ liệu lưu trong GameManager")
+		remove_child(main_menu)
+		main_menu.queue_free()
+
+		GameManager.reset_progress()
+		var select_scene := load("res://scenes/ui/StageSelectMenu.tscn") as PackedScene
+		var select_menu := select_scene.instantiate() as StageSelectMenu
+		add_child(select_menu)
+		var card_count := select_menu.stage_grid.get_child_count()
+		var s1_play := select_menu.get_stage_button(1) != null and not select_menu.get_stage_button(1).disabled
+		var s9_locked := select_menu.get_stage_button(9) != null and select_menu.get_stage_button(9).disabled
+		select_menu.unlock_all_button.pressed.emit()
+		var s9_unlocked := select_menu.get_stage_button(9) != null and not select_menu.get_stage_button(9).disabled
+		var s10_soon := select_menu.get_stage_button(10) != null and select_menu.get_stage_button(10).disabled
+		_check(
+			card_count == 10 and s1_play and s9_locked and s9_unlocked and s10_soon,
+			"StageSelectMenu hiển thị đủ 10 thẻ màn; nút Unlock All mở khóa ngay Màn 01-09 để playtest"
+		)
+		remove_child(select_menu)
+		select_menu.queue_free()
+		GameManager.reset_progress()
+
+		var s3 := (load("res://scenes/stages/CrossfireTrenches.tscn") as PackedScene).instantiate()
+		add_child(s3)
+		var s3_nav := s3.get_node("ArenaNavigation") as ArenaNavigation
+		var s3_dir := s3.get_node("WaveDirector") as WaveDirector
+		_check(
+			s3_dir.waves.size() == 2 and s3_nav.is_cell_solid(Vector2i(10, 5)),
+			"CrossfireTrenches (Màn 03) nạp đúng 2 wave và đồng bộ trụ đặc vào lưới A*"
+		)
+		remove_child(s3)
+		s3.queue_free()
+
+		var s4 := (load("res://scenes/stages/BreachAndClear.tscn") as PackedScene).instantiate()
+		add_child(s4)
+		var s4_nav := s4.get_node("ArenaNavigation") as ArenaNavigation
+		var s4_dir := s4.get_node("WaveDirector") as WaveDirector
+		var s4_bw_count := s4.get_node("BreakWalls").get_child_count()
+		_check(
+			s4_dir.waves.size() == 3 and s4_bw_count == 15 and s4_nav.is_cell_solid(Vector2i(15, 9)),
+			"BreachAndClear (Màn 04) nạp đúng 3 wave và 15 ô BreakWall chữ thập"
+		)
+		remove_child(s4)
+		s4.queue_free()
+
+		var s5 := (load("res://scenes/stages/LaserSights.tscn") as PackedScene).instantiate()
+		add_child(s5)
+		var s5_nav := s5.get_node("ArenaNavigation") as ArenaNavigation
+		var s5_dir := s5.get_node("WaveDirector") as WaveDirector
+		var s5_result := s5.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		var has_sniper_w1 := false
+		for enemy in s5_dir.alive_enemies:
+			if enemy is SniperStrider:
+				has_sniper_w1 = true
+		_check(
+			s5_dir.waves.size() == 2 and has_sniper_w1 and s5_nav.is_cell_solid(Vector2i(9, 6)),
+			"LaserSights (Màn 05) nạp đúng 2 wave có Sniper Strider ở Wave 1 và đồng bộ boongke vào A*"
+		)
+		s5_dir.elapsed_time = 50.0
+		s5_dir.all_waves_completed.emit()
+		_check(
+			s5_result.result_panel.visible and s5_result.next_button.visible,
+			"StageResultHUD trên Màn 05 (LaserSights) hiện Next Stage để đi tiếp Màn 06"
+		)
+		remove_child(s5)
+		s5.queue_free()
+
+		var s6 := (load("res://scenes/stages/TheScrapMaze.tscn") as PackedScene).instantiate()
+		add_child(s6)
+		var s6_nav := s6.get_node("ArenaNavigation") as ArenaNavigation
+		var s6_dir := s6.get_node("WaveDirector") as WaveDirector
+		_check(
+			s6_dir.waves.size() == 3 and s6.get_node("BreakWalls").get_child_count() == 12 and s6_nav.is_cell_solid(Vector2i(9, 5)),
+			"TheScrapMaze (Màn 06) nạp đúng 3 wave, 12 ô BreakWall và đồng bộ mê cung vào A*"
+		)
+		remove_child(s6)
+		s6.queue_free()
+
+		var s7 := (load("res://scenes/stages/KillzoneCourtyard.tscn") as PackedScene).instantiate()
+		add_child(s7)
+		var s7_nav := s7.get_node("ArenaNavigation") as ArenaNavigation
+		var s7_dir := s7.get_node("WaveDirector") as WaveDirector
+		_check(
+			s7_dir.waves.size() == 3 and s7_nav.is_cell_solid(Vector2i(7, 4)),
+			"KillzoneCourtyard (Màn 07) nạp đúng 3 wave và đồng bộ 4 lô cốt góc vào A*"
+		)
+		remove_child(s7)
+		s7.queue_free()
+
+		var s8 := (load("res://scenes/stages/VanguardSiege.tscn") as PackedScene).instantiate()
+		add_child(s8)
+		var s8_nav := s8.get_node("ArenaNavigation") as ArenaNavigation
+		var s8_dir := s8.get_node("WaveDirector") as WaveDirector
+		_check(
+			s8_dir.waves.size() == 3 and s8_nav.is_cell_solid(Vector2i(16, 5)),
+			"VanguardSiege (Màn 08) nạp đúng 3 wave và đồng bộ hai lan can ngang vào A*"
+		)
+		remove_child(s8)
+		s8.queue_free()
+
+		var s9 := (load("res://scenes/stages/FortressPerimeter.tscn") as PackedScene).instantiate()
+		add_child(s9)
+		var s9_nav := s9.get_node("ArenaNavigation") as ArenaNavigation
+		var s9_dir := s9.get_node("WaveDirector") as WaveDirector
+		var s9_result := s9.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		_check(
+			s9_dir.waves.size() == 3 and s9.get_node("BreakWalls").get_child_count() == 6 and s9_nav.is_cell_solid(Vector2i(18, 9)),
+			"FortressPerimeter (Màn 09) nạp đúng 3 wave, 6 ô BreakWall và đồng bộ pháo đài vào A*"
+		)
+		s9_dir.elapsed_time = 90.0
+		s9_dir.all_waves_completed.emit()
+		_check(
+			s9_result.result_panel.visible and not s9_result.next_button.visible,
+			"StageResultHUD trên Màn 09 (FortressPerimeter) ẩn Next Stage vì Boss Màn 10 thuộc M4"
+		)
+		remove_child(s9)
+		s9.queue_free()
+
+		GameManager.reset_progress()
+		var s2_win := (load("res://scenes/stages/DropzoneTrial.tscn") as PackedScene).instantiate()
+		add_child(s2_win)
+		var s2_win_dir := s2_win.get_node("WaveDirector") as WaveDirector
+		var s2_win_result := s2_win.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		s2_win_dir.elapsed_time = 45.0
+		s2_win_dir.all_waves_completed.emit()
+		_check(
+			s2_win_result.result_panel.visible
+			and s2_win_result.outcome_title.text == "STAGE CLEAR"
+			and s2_win_result.next_button.visible
+			and s2_win_result.retry_button.visible
+			and s2_win_result.stages_button.visible,
+			"StageResultHUD trên Màn 02 (DropzoneTrial) hiện VICTORY kèm Next Stage / Retry / Choose Stage khi thắng"
+		)
+		_check(
+			int(GameManager.best_stars.get(2, 0)) == 3 and GameManager.is_stage_unlocked(3),
+			"StageResultHUD ghi nhận sao và mở khóa màn tiếp theo trong GameManager khi hoàn thành màn"
+		)
+		remove_child(s2_win)
+		s2_win.queue_free()
+
+		var s2_fail := (load("res://scenes/stages/DropzoneTrial.tscn") as PackedScene).instantiate()
+		add_child(s2_fail)
+		var s2_fail_dir := s2_fail.get_node("WaveDirector") as WaveDirector
+		var s2_fail_player := s2_fail.get_node("PlayerTank") as PlayerTank
+		var s2_fail_result := s2_fail.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		s2_fail_player.take_damage(Constants.PLAYER_MAX_HEALTH)
+		_check(
+			s2_fail_result.result_panel.visible
+			and s2_fail_result.outcome_title.text == "MISSION FAILED"
+			and s2_fail_dir.is_stage_failed
+			and not s2_fail_result.next_button.visible
+			and s2_fail_result.retry_button.visible
+			and s2_fail_result.stages_button.visible,
+			"Xe người chơi hết HP trong màn chiến đấu kích hoạt MISSION FAILED (F-16) kèm nút Retry và Choose Stage"
+		)
+		remove_child(s2_fail)
+		s2_fail.queue_free()
+		GameManager.reset_progress()
+	elif _frame == 1367:
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:

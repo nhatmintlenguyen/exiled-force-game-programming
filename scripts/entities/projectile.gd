@@ -4,16 +4,23 @@ extends CharacterBody2D
 signal ricocheted
 
 const MAX_RICOCHETS := 1
+const MAX_PIERCE_STEPS_PER_FRAME := 8
 const PLAYER_TEXTURE := preload(
 	"res://assets/sprites/projectiles/shell_player.png"
 )
 const ENEMY_TEXTURE := preload(
 	"res://assets/sprites/projectiles/shell_enemy.png"
 )
+const SNIPER_PIERCE_TEXTURE := preload(
+	"res://assets/sprites/projectiles/shell_sniper_pierce.png"
+)
 
 var is_player_shell: bool = true
+var is_piercing: bool = false
 var ricochets_used: int = 0
 @export var damage: float = 1.0
+
+var _collision_exceptions: Array[Node] = []
 
 @onready var sprite: Sprite2D = $Shell
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -28,16 +35,24 @@ func activate(
 	spawn_position: Vector2,
 	direction: Vector2,
 	speed: float,
-	from_player: bool
+	from_player: bool,
+	shell_damage: float = 1.0,
+	piercing: bool = false
 ) -> void:
+	_clear_collision_exceptions()
 	is_player_shell = from_player
+	is_piercing = piercing
+	damage = shell_damage
 	ricochets_used = 0
 
 	global_position = spawn_position
 	velocity = direction.normalized() * speed
 	rotation = direction.angle()
 
-	sprite.texture = PLAYER_TEXTURE if from_player else ENEMY_TEXTURE
+	if piercing:
+		sprite.texture = SNIPER_PIERCE_TEXTURE
+	else:
+		sprite.texture = PLAYER_TEXTURE if from_player else ENEMY_TEXTURE
 
 	collision_layer = (
 		Constants.LAYER_PLAYER_BULLET
@@ -56,24 +71,39 @@ func activate(
 
 
 func deactivate() -> void:
+	_clear_collision_exceptions()
+	is_piercing = false
+	damage = 1.0
 	visible = false
 	velocity = Vector2.ZERO
 	collision_shape.set_deferred("disabled", true)
 	set_physics_process(false)
 
 
+func _clear_collision_exceptions() -> void:
+	for body in _collision_exceptions:
+		if is_instance_valid(body):
+			remove_collision_exception_with(body)
+	_collision_exceptions.clear()
+
+
+func _add_pierce_exception(collider: Node) -> void:
+	if collider == null or collider in _collision_exceptions:
+		return
+	add_collision_exception_with(collider)
+	_collision_exceptions.append(collider)
+
+
 func _physics_process(delta: float) -> void:
+	if is_piercing:
+		_process_piercing_motion(velocity * delta)
+		return
+
 	var collision := move_and_collide(velocity * delta)
 	if collision == null:
 		return
 	var collider := collision.get_collider() as CollisionObject2D
-	var hit_bomb := (
-		collider != null
-		and (collider.collision_layer & Constants.LAYER_BOMB) != 0
-		and collider.has_method("detonate")
-	)
-	if hit_bomb:
-		collider.call("detonate")
+	if _try_detonate_bomb(collider):
 		_explode()
 		return
 
@@ -102,6 +132,41 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_explode()
+
+
+func _process_piercing_motion(motion: Vector2) -> void:
+	var remaining := motion
+	for _step in MAX_PIERCE_STEPS_PER_FRAME:
+		if remaining.length_squared() <= 0.0001:
+			return
+		var collision := move_and_collide(remaining)
+		if collision == null:
+			return
+		var collider := collision.get_collider() as CollisionObject2D
+		if _try_detonate_bomb(collider):
+			_add_pierce_exception(collider)
+			remaining = collision.get_remainder()
+			continue
+		if collider != null and collider.has_method("take_damage"):
+			collider.call("take_damage", damage)
+			_add_pierce_exception(collider)
+			remaining = collision.get_remainder()
+			continue
+		# Tường đặc / tường phá được chặn đạn xuyên (không nảy).
+		_explode()
+		return
+	_explode()
+
+
+func _try_detonate_bomb(collider: CollisionObject2D) -> bool:
+	var hit_bomb := (
+		collider != null
+		and (collider.collision_layer & Constants.LAYER_BOMB) != 0
+		and collider.has_method("detonate")
+	)
+	if hit_bomb:
+		collider.call("detonate")
+	return hit_bomb
 
 func _hit_ricochet_wall(collision: KinematicCollision2D) -> bool:
 	var collider := collision.get_collider() as CollisionObject2D

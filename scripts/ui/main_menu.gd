@@ -1,0 +1,60 @@
+class_name MainMenu
+extends Control
+## Màn hình chính (Engine điều phối chiến dịch): đọc dữ liệu lưu từ GameManager,
+## cho phép Continue đúng màn đang mở, New Campaign, Choose Stage hoặc vào TestArena.
+
+@onready var status_label: Label = $CardPanel/LeftColumn/StatusLabel
+@onready var stars_label: Label = $CardPanel/LeftColumn/StarsLabel
+@onready var continue_button: Button = $CardPanel/ButtonColumn/ContinueButton
+@onready var choose_stage_button: Button = $CardPanel/ButtonColumn/ChooseStageButton
+@onready var new_campaign_button: Button = $CardPanel/ButtonColumn/NewCampaignButton
+@onready var sandbox_button: Button = $CardPanel/ButtonColumn/SandboxButton
+@onready var quit_button: Button = $CardPanel/ButtonColumn/QuitButton
+
+
+func _ready() -> void:
+	continue_button.pressed.connect(_on_continue_pressed)
+	choose_stage_button.pressed.connect(_on_choose_stage_pressed)
+	new_campaign_button.pressed.connect(_on_new_campaign_pressed)
+	sandbox_button.pressed.connect(_on_sandbox_pressed)
+	quit_button.pressed.connect(_on_quit_pressed)
+	refresh()
+
+
+func refresh() -> void:
+	var has_save := GameManager.has_saved_progress()
+	var total := GameManager.total_campaign_stars()
+	var target_id := GameManager.continue_stage_id()
+	var target_info := GameManager.get_stage_info(target_id)
+	var target_name := String(target_info.get("name", "Training Chamber")).to_upper()
+
+	if has_save:
+		continue_button.text = "CONTINUE · %02d %s" % [target_id, target_name]
+		status_label.text = "ACTIVE SAVE: STAGE %02d / 09" % target_id
+		stars_label.text = "CAMPAIGN STARS: %d / 27 ★" % total
+		new_campaign_button.visible = true
+	else:
+		continue_button.text = "START CAMPAIGN"
+		status_label.text = "NEW DEPLOYMENT READY"
+		stars_label.text = "CAMPAIGN STARS: 0 / 27 ★"
+		new_campaign_button.visible = false
+
+
+func _on_continue_pressed() -> void:
+	GameManager.continue_campaign()
+
+
+func _on_choose_stage_pressed() -> void:
+	GameManager.go_to_stage_select()
+
+
+func _on_new_campaign_pressed() -> void:
+	GameManager.start_new_campaign()
+
+
+func _on_sandbox_pressed() -> void:
+	GameManager.go_to_test_arena()
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()

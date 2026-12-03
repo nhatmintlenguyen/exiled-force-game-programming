@@ -1,0 +1,194 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/stage_result_hud.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/themes/onboarding_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/UbuntuSansMono-Variable.ttf" id="3_mono"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_chip"]
+bg_color = Color(0.918, 0.941, 0.957, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_modal"]
+bg_color = Color(0.918, 0.941, 0.957, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.149, 0.208, 0.29, 0.35)
+shadow_size = 6
+
+[node name="StageResultHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="StagesQuickButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 92.0
+offset_bottom = 30.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "STAGES [ESC]"
+
+[node name="TimerPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 512.0
+offset_top = 8.0
+offset_right = 628.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_chip")
+
+[node name="TimerLabel" type="Label" parent="TimerPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 3.0
+offset_right = 110.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 11
+text = "0.0s"
+horizontal_alignment = 1
+
+[node name="TargetLabel" type="Label" parent="TimerPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 19.0
+offset_right = 110.0
+offset_bottom = 31.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 8
+text = "3★ ≤ 68s"
+horizontal_alignment = 1
+
+[node name="ResultPanel" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -185.0
+offset_top = -90.0
+offset_right = 185.0
+offset_bottom = 90.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="OutcomeTitle" type="Label" parent="ResultPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 356.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_font_sizes/font_size = 18
+text = "STAGE CLEAR"
+horizontal_alignment = 1
+
+[node name="StageNameLabel" type="Label" parent="ResultPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 38.0
+offset_right = 356.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
+text = "02 · DROPZONE TRIAL"
+horizontal_alignment = 1
+
+[node name="StarsLabel" type="Label" parent="ResultPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 60.0
+offset_right = 356.0
+offset_bottom = 92.0
+theme_override_colors/font_color = Color(0.898, 0.627, 0.051, 1)
+theme_override_font_sizes/font_size = 24
+text = "★★★"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="ResultPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 98.0
+offset_right = 356.0
+offset_bottom = 122.0
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
+text = "TIME: 45.0s"
+horizontal_alignment = 1
+
+[node name="ButtonRow" type="HBoxContainer" parent="ResultPanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 132.0
+offset_right = 358.0
+offset_bottom = 162.0
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="ResumeButton" type="Button" parent="ResultPanel/ButtonRow"]
+visible = false
+custom_minimum_size = Vector2(74, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "RESUME"
+
+[node name="NextButton" type="Button" parent="ResultPanel/ButtonRow"]
+custom_minimum_size = Vector2(84, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "NEXT STAGE"
+
+[node name="RetryButton" type="Button" parent="ResultPanel/ButtonRow"]
+custom_minimum_size = Vector2(68, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "RETRY"
+
+[node name="StagesButton" type="Button" parent="ResultPanel/ButtonRow"]
+custom_minimum_size = Vector2(92, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "CHOOSE STAGE"
+
+[node name="MenuButton" type="Button" parent="ResultPanel/ButtonRow"]
+custom_minimum_size = Vector2(72, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "MAIN MENU"

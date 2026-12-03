@@ -64,6 +64,11 @@ func _sync_stage_obstacles() -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
+	var walls := parent.get_node_or_null("Walls")
+	if walls != null:
+		for child in walls.get_children():
+			if child is StaticBody2D:
+				_mark_static_body_solid(child as StaticBody2D)
 	var break_walls := parent.get_node_or_null("BreakWalls")
 	if break_walls != null:
 		for child in break_walls.get_children():
@@ -72,3 +77,22 @@ func _sync_stage_obstacles() -> void:
 				var cell := world_to_cell(bw.global_position)
 				set_cell_solid(cell, true)
 				bw.destroyed.connect(func(): set_cell_solid(cell, false))
+
+
+func _mark_static_body_solid(body: StaticBody2D) -> void:
+	if body == null or (body.collision_layer & Constants.LAYER_SOLID_WALL) == 0:
+		return
+	for child in body.get_children():
+		if child is CollisionShape2D:
+			var cs := child as CollisionShape2D
+			if cs.shape is RectangleShape2D:
+				var rect_shape := cs.shape as RectangleShape2D
+				var center := body.global_position + cs.position
+				var half := rect_shape.size * 0.5
+				var min_pt := center - half + Vector2(1.0, 1.0)
+				var max_pt := center + half - Vector2(1.0, 1.0)
+				var min_cell := world_to_cell(min_pt)
+				var max_cell := world_to_cell(max_pt)
+				for cx in range(min_cell.x, max_cell.x + 1):
+					for cy in range(min_cell.y, max_cell.y + 1):
+						set_cell_solid(Vector2i(cx, cy), true)

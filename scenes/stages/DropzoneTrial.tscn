@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/stages/dropzone_trial.gd" id="1_stage"]
 [ext_resource type="PackedScene" path="res://scenes/entities/PlayerTank.tscn" id="2_player"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/WaveBannerHUD.tscn" id="7_wave_banner"]
 [ext_resource type="Script" path="res://scripts/stages/wave_director.gd" id="8_wave_director"]
 [ext_resource type="Script" path="res://scripts/stages/arena_navigation.gd" id="9_arena_nav"]
+[ext_resource type="PackedScene" path="res://scenes/ui/StageResultHUD.tscn" id="10_stage_result"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_WallTop"]
 size = Vector2(640, 20)
@@ -125,6 +126,11 @@ player_path = NodePath("../../PlayerTank")
 player_path = NodePath("../../PlayerTank")
 
 [node name="WaveBannerHUD" parent="HUDLayer" instance=ExtResource("7_wave_banner")]
+
+[node name="StageResultHUD" parent="HUDLayer" instance=ExtResource("10_stage_result")]
+stage_id = 2
+wave_director_path = NodePath("../../WaveDirector")
+player_path = NodePath("../../PlayerTank")
 
 [node name="WaveDirector" type="Node" parent="."]
 script = ExtResource("8_wave_director")

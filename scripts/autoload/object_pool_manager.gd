@@ -7,7 +7,14 @@ const SHELL_SCENE: PackedScene = preload("res://scenes/projectiles/PlayerShell.t
 var _free: Array[Projectile] = []
 var active_projectiles: Array[Projectile] = []
 
-func spawn_projectile(pos: Vector2, dir: Vector2, speed: float, from_player: bool) -> Projectile:
+func spawn_projectile(
+	pos: Vector2,
+	dir: Vector2,
+	speed: float,
+	from_player: bool,
+	damage: float = 1.0,
+	piercing: bool = false
+) -> Projectile:
 	_prune_invalid_references()
 	var projectile_layer := get_tree().get_first_node_in_group("projectile_layer") as Node2D
 	if projectile_layer == null:
@@ -22,7 +29,7 @@ func spawn_projectile(pos: Vector2, dir: Vector2, speed: float, from_player: boo
 		shell = _free.pop_back()
 	shell.reparent(projectile_layer, false)
 	active_projectiles.append(shell)
-	shell.activate(pos, dir, speed, from_player)
+	shell.activate(pos, dir, speed, from_player, damage, piercing)
 	return shell
 
 func release(shell: Projectile) -> void:

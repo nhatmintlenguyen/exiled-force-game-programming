@@ -20,11 +20,17 @@ const HANDLER_TEXTURE: Texture2D = preload("res://assets/sprites/ui/handler_vane
 @onready var objective_progress: Label = $ObjectivePanel/ObjectiveProgress
 @onready var objective_text: Label = $ObjectivePanel/ObjectiveText
 @onready var objective_prompt: Label = $ObjectivePanel/ObjectivePrompt
+@onready var stages_button: Button = get_node_or_null("StagesButton") as Button
 
 var _comms_open: bool = false
 var _typing_progress: float = 0.0
 var _typing_complete: bool = false
 var _blink_time: float = 0.0
+
+
+func _ready() -> void:
+	if stages_button != null:
+		stages_button.pressed.connect(func(): GameManager.go_to_stage_select())
 
 
 func _process(delta: float) -> void:
@@ -57,6 +63,8 @@ func _input(event: InputEvent) -> void:
 			)
 	elif event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
+		if stages_button != null and stages_button.visible and stages_button.get_global_rect().has_point(mouse_event.position):
+			return
 		triggered = (
 			mouse_event.pressed
 			and mouse_event.button_index == MOUSE_BUTTON_LEFT

@@ -41,6 +41,7 @@ var _animation_time: float = 0.0
 
 
 func _ready() -> void:
+	GameManager.current_stage_id = 1
 	var hint := get_node_or_null("../Stage/Hint") as CanvasItem
 	if hint != null:
 		hint.visible = false
@@ -172,6 +173,7 @@ func _enter_step(next_step: int) -> void:
 			)
 			_spawn_duel_guncarrier()
 		Step.COMPLETE:
+			GameManager.record_stage_clear(1, 0.0)
 			hud.set_instruction(
 				"TRAINING COMPLETE",
 				"All combat protocols verified. Sector Zero deployment is now authorized.",
@@ -191,7 +193,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			or key_event.keycode == KEY_KP_ENTER
 			or key_event.physical_keycode == KEY_KP_ENTER
 		):
-			get_tree().change_scene_to_file("res://scenes/stages/DropzoneTrial.tscn")
+			GameManager.go_to_stage(2)
 
 
 func _on_comms_opened() -> void:

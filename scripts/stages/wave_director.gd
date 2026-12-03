@@ -18,6 +18,9 @@ var alive_enemies: Array[EnemyBase] = []
 var intermission_timer: float = 0.0
 var is_intermission: bool = false
 var is_stage_completed: bool = false
+var is_stage_failed: bool = false
+var elapsed_time: float = 0.0
+var _timer_running: bool = false
 
 @onready var enemy_container: Node2D = get_node_or_null(enemy_container_path) as Node2D
 @onready var wave_banner: WaveBannerHUD = get_node_or_null(wave_banner_path) as WaveBannerHUD
@@ -29,6 +32,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _timer_running and not is_stage_completed and not is_stage_failed:
+		elapsed_time += delta
+	if is_stage_failed or is_stage_completed:
+		return
 	if is_intermission:
 		intermission_timer -= delta
 		if intermission_timer <= 0.0:
@@ -43,7 +50,16 @@ func start() -> void:
 	current_wave_index = 0
 	is_intermission = false
 	is_stage_completed = false
+	is_stage_failed = false
+	elapsed_time = 0.0
+	_timer_running = true
 	spawn_wave(current_wave_index)
+
+
+func mark_stage_failed() -> void:
+	is_stage_failed = true
+	_timer_running = false
+	is_intermission = false
 
 
 func spawn_wave(index: int) -> void:
@@ -90,6 +106,8 @@ func _on_enemy_died(enemy: EnemyBase) -> void:
 func _on_wave_cleared() -> void:
 	wave_cleared.emit(current_wave_index)
 	EventBus.wave_cleared.emit(current_wave_index)
+	if is_stage_failed or is_stage_completed:
+		return
 	if current_wave_index + 1 < waves.size():
 		is_intermission = true
 		intermission_timer = WAVE_INTERVAL
@@ -101,6 +119,7 @@ func _on_wave_cleared() -> void:
 			)
 	else:
 		is_stage_completed = true
+		_timer_running = false
 		if wave_banner != null:
 			wave_banner.show_stage_clear()
 		all_waves_completed.emit()

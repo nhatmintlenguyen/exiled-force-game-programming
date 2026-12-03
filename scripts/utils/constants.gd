@@ -40,6 +40,14 @@ const GUNCARRIER_RECOVER_TIME := 1.0
 const GUNCARRIER_BULLET_SPEED := 200.0
 const GUNCARRIER_SPREAD_DEG := 30.0
 
+const SNIPER_HEALTH := 3.0
+const SNIPER_SPEED := 60.0
+const SNIPER_TELEGRAPH_TIME := 2.0
+const SNIPER_LOCK_LEAD_TIME := 0.45
+const SNIPER_RECOVER_TIME := 1.2
+const SNIPER_BULLET_SPEED := 650.0
+const SNIPER_BULLET_DAMAGE := 2.0
+
 # Lớp va chạm vật lý 2D (giá trị bit; trùng tên lớp trong project.godot)
 const LAYER_PLAYER_TANK := 1 << 0
 const LAYER_ENEMY_TANK := 1 << 1

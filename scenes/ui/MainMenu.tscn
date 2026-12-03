@@ -1,0 +1,174 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/themes/onboarding_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/UbuntuSansMono-Variable.ttf" id="3_mono"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tanks/m4_scrapper_hull_8dir.png" id="4_hull"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tanks/m4_scrapper_turret.png" id="5_turret"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_card"]
+bg_color = Color(0.918, 0.941, 0.957, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.149, 0.208, 0.29, 0.28)
+shadow_size = 6
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.957, 0.937, 0.89, 1)
+
+[node name="CardPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -268.0
+offset_top = -134.0
+offset_right = 268.0
+offset_bottom = 122.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBox_card")
+
+[node name="LeftColumn" type="Control" parent="CardPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = 262.0
+offset_bottom = 240.0
+
+[node name="Kicker" type="Label" parent="CardPanel/LeftColumn"]
+layout_mode = 0
+offset_right = 240.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
+text = "SECTOR ZERO • TACTICAL ARMOR"
+
+[node name="Title" type="Label" parent="CardPanel/LeftColumn"]
+layout_mode = 0
+offset_top = 16.0
+offset_right = 244.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_font_sizes/font_size = 24
+text = "EXILED FORCE"
+
+[node name="UnitPreview" type="Node2D" parent="CardPanel/LeftColumn"]
+position = Vector2(118, 114)
+scale = Vector2(2.2, 2.2)
+
+[node name="Hull" type="Sprite2D" parent="CardPanel/LeftColumn/UnitPreview"]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_hull")
+hframes = 8
+
+[node name="Turret" type="Sprite2D" parent="CardPanel/LeftColumn/UnitPreview"]
+rotation = -0.35
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("5_turret")
+
+[node name="StatusLabel" type="Label" parent="CardPanel/LeftColumn"]
+layout_mode = 0
+offset_top = 176.0
+offset_right = 240.0
+offset_bottom = 194.0
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
+text = "NEW DEPLOYMENT READY"
+
+[node name="StarsLabel" type="Label" parent="CardPanel/LeftColumn"]
+layout_mode = 0
+offset_top = 195.0
+offset_right = 240.0
+offset_bottom = 213.0
+theme_override_colors/font_color = Color(0.706, 0.439, 0.063, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
+text = "CAMPAIGN STARS: 0 / 27 ★"
+
+[node name="ButtonColumn" type="VBoxContainer" parent="CardPanel"]
+layout_mode = 0
+offset_left = 278.0
+offset_top = 24.0
+offset_right = 516.0
+offset_bottom = 234.0
+theme_override_constants/separation = 8
+
+[node name="ContinueButton" type="Button" parent="CardPanel/ButtonColumn"]
+custom_minimum_size = Vector2(238, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "START CAMPAIGN"
+
+[node name="ChooseStageButton" type="Button" parent="CardPanel/ButtonColumn"]
+custom_minimum_size = Vector2(238, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "CHOOSE STAGE"
+
+[node name="NewCampaignButton" type="Button" parent="CardPanel/ButtonColumn"]
+visible = false
+custom_minimum_size = Vector2(238, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 10
+text = "NEW CAMPAIGN (RESET)"
+
+[node name="SandboxButton" type="Button" parent="CardPanel/ButtonColumn"]
+custom_minimum_size = Vector2(238, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 10
+text = "TEST ARENA (SANDBOX)"
+
+[node name="QuitButton" type="Button" parent="CardPanel/ButtonColumn"]
+custom_minimum_size = Vector2(238, 28)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 10
+text = "QUIT"
+
+[node name="ControlsFooter" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -26.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.376, 0.455, 0.549, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 8
+text = "WASD: MOVE  •  MOUSE: AIM  •  LMB: FIRE  •  SPACE: DASH  •  RMB: BOMB  •  ESC: PAUSE"
+horizontal_alignment = 1

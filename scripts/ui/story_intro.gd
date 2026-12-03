@@ -51,7 +51,7 @@ var _page_complete: bool = false
 
 
 func _ready() -> void:
-	$SkipButton.pressed.connect(_finish_story)
+	$SkipButton.pressed.connect(_skip_story)
 	_show_page(0)
 
 
@@ -119,8 +119,17 @@ func _set_portrait(frame: int) -> void:
 	portrait.texture = atlas
 
 
+func _skip_story() -> void:
+	GameManager.mark_intro_seen()
+	GameManager.go_to_stage_select()
+
+
 func _finish_story() -> void:
-	get_tree().change_scene_to_file(TRAINING_SCENE_PATH)
+	GameManager.mark_intro_seen()
+	if GameManager.highest_unlocked_stage <= 1 and GameManager.best_stars.is_empty():
+		GameManager.go_to_stage(1)
+	else:
+		GameManager.go_to_stage_select()
 
 
 static func story_page_count() -> int:
