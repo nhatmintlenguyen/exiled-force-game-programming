@@ -23,7 +23,13 @@ var _card_buttons: Dictionary = {}
 
 
 func _ready() -> void:
-	upgrades_button.pressed.connect(func(): GameManager.go_to_upgrade_tree())
+	if AudioManager != null:
+		AudioManager.play_music("menu")
+	upgrades_button.pressed.connect(func():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_click")
+		GameManager.go_to_upgrade_tree()
+	)
 	unlock_all_button.pressed.connect(_on_unlock_all_pressed)
 	reset_save_button.pressed.connect(_on_reset_save_pressed)
 	story_button.pressed.connect(_on_story_pressed)

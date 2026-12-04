@@ -53,6 +53,8 @@ func _physics_process(delta: float) -> void:
 			if dist <= trigger_range:
 				velocity = Vector2.ZERO
 				fsm.transition_to(EnemyFSM.State.TELEGRAPH)
+				if AudioManager != null:
+					AudioManager.play_sfx("siren_alert", -2.5)
 				queue_redraw()
 				return
 			var dir := _apply_enemy_separation(_direction_along_astar(target.global_position))
@@ -105,6 +107,8 @@ func _self_destruct() -> void:
 			for child in node.get_children():
 				stack.append(child)
 	fsm.transition_to(EnemyFSM.State.DESTROYED)
+	if AudioManager != null:
+		AudioManager.play_sfx("bomb_explode", -3.0)
 	died.emit(self)
 	_spawn_explosion()
 	queue_free()

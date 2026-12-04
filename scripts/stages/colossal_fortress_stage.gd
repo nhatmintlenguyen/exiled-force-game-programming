@@ -22,6 +22,8 @@ func _ready() -> void:
 		_boss_fill_style = HudStyle.apply_bar_styles(boss_hp_bar, Color("D93A4A"), 1, 2)
 	wave_director.enemy_spawned.connect(_on_enemy_spawned)
 	super._ready()
+	if AudioManager != null:
+		AudioManager.play_music("boss")
 
 
 func _configure_waves() -> Array:

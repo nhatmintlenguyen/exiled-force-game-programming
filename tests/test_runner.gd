@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 168
+const EXPECTED_CHECKS := 171
 
 var _failures: int = 0
 var _checks: int = 0
@@ -73,6 +73,7 @@ func _ready() -> void:
 	_test_arena_navigation()
 	_test_enemy_fsm()
 	_test_f17_game_manager()
+	_test_f19_audio_manager()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
@@ -420,6 +421,49 @@ func _test_f17_game_manager() -> void:
 	GameManager.auto_save_enabled = false
 	GameManager.reset_progress()
 	_check(save_ok, "Cơ chế lưu/tải tiến trình xuống đĩa (ConfigFile) khôi phục đúng sao, thời gian, nâng cấp và màn đã mở")
+
+
+func _test_f19_audio_manager() -> void:
+	print("F-19: AudioManager, kênh BGM/SFX, thư viện âm thanh và vòng lặp bánh xích")
+	AudioManager.reset_tracking_for_test()
+	var buses_ok := AudioServer.get_bus_index("BGM") >= 0 and AudioServer.get_bus_index("SFX") >= 0
+	var streams_ok := AudioManager.TRACKS_STREAM != null and AudioManager.BGM_STREAMS.size() == 3 and AudioManager.SFX_STREAMS.size() == 22
+	for k in AudioManager.SFX_STREAMS:
+		streams_ok = streams_ok and (AudioManager.SFX_STREAMS[k] is AudioStream)
+	for k in AudioManager.BGM_STREAMS:
+		var bgm := AudioManager.BGM_STREAMS[k] as AudioStreamOggVorbis
+		streams_ok = streams_ok and bgm != null and bgm.loop
+	var trk := AudioManager.TRACKS_STREAM as AudioStreamOggVorbis
+	streams_ok = streams_ok and trk != null and trk.loop
+	_check(AudioManager != null and buses_ok and streams_ok,
+		"AudioManager khởi tạo đủ bus BGM/SFX, 22 SFX + 1 tracks loop + 3 BGM loop hợp lệ")
+
+	AudioManager.play_sfx("player_fire")
+	var fire_ok := AudioManager.last_sfx_played == "player_fire" and AudioManager.sfx_play_count >= 1
+	EventBus.player_dash_started.emit()
+	var dash_ok := AudioManager.last_sfx_played == "dash"
+	AudioManager.play_ricochet()
+	var ric_ok := AudioManager.last_sfx_played.begins_with("ricochet_")
+	AudioManager.set_tracks_moving(true)
+	var trk_on := AudioManager.tracks_playing
+	AudioManager.set_tracks_moving(false)
+	var trk_off := not AudioManager.tracks_playing
+	_check(fire_ok and dash_ok and ric_ok and trk_on and trk_off,
+		"AudioManager phát đúng SFX bắn/dash/ricochet qua EventBus và bật/tắt vòng lặp bánh xích")
+
+	AudioManager.play_music("menu")
+	var m_menu := AudioManager.current_music == "menu"
+	AudioManager.play_music("combat")
+	var m_combat := AudioManager.current_music == "combat"
+	AudioManager.play_music("boss")
+	var m_boss := AudioManager.current_music == "boss"
+	AudioManager.set_muted(true)
+	var mute_on := AudioServer.is_bus_mute(0)
+	AudioManager.set_muted(false)
+	var mute_off := not AudioServer.is_bus_mute(0)
+	AudioManager.play_music("")
+	_check(m_menu and m_combat and m_boss and mute_on and mute_off,
+		"AudioManager chuyển đúng BGM (menu/combat/boss) và bật/tắt mute kênh Master")
 
 func _physics_process(_delta: float) -> void:
 	_frame += 1
@@ -1410,6 +1454,8 @@ func _physics_process(_delta: float) -> void:
 			ObjectPoolManager.release(shell)
 		remove_child(_nav_test_stage)
 		_nav_test_stage.queue_free()
+		AudioManager.play_music("")
+		AudioManager.reset_tracking_for_test()
 		GameManager.reset_progress()
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])

@@ -62,6 +62,8 @@ func take_damage(amount: float) -> bool:
 func _on_health_depleted() -> void:
 	if fsm != null:
 		fsm.transition_to(EnemyFSM.State.DESTROYED)
+	if AudioManager != null:
+		AudioManager.play_sfx("enemy_explode")
 	died.emit(self)
 	_spawn_explosion()
 	queue_free()

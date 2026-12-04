@@ -82,6 +82,8 @@ func _on_stage_victory() -> void:
 		return
 	current_outcome = Outcome.VICTORY
 	_freeze_combat()
+	if AudioManager != null:
+		AudioManager.play_sfx("stage_clear")
 	var elapsed := _wave_director.elapsed_time if _wave_director != null else 0.0
 	var record := GameManager.record_stage_clear(stage_id, elapsed)
 	var earned := int(record["stars"])
@@ -114,6 +116,8 @@ func _on_player_died() -> void:
 	if _wave_director != null:
 		_wave_director.mark_stage_failed()
 	_freeze_combat()
+	if AudioManager != null:
+		AudioManager.play_sfx("stage_fail")
 
 	var info := GameManager.get_stage_info(stage_id)
 	outcome_title.text = "MISSION FAILED"
@@ -175,16 +179,24 @@ func _format_stars(earned: int) -> String:
 
 
 func _on_next_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.go_to_stage(stage_id + 1)
 
 
 func _on_retry_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.retry_current_stage()
 
 
 func _on_stages_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.go_to_stage_select()
 
 
 func _on_menu_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.go_to_main_menu()

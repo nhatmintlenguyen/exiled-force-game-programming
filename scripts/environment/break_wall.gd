@@ -21,5 +21,7 @@ func destroy_by_bomb() -> void:
 	var effect_parent: Node = effect_layer if effect_layer != null else get_tree().current_scene
 	effect_parent.add_child(explosion)
 	explosion.global_position = global_position
+	if AudioManager != null:
+		AudioManager.play_sfx("wall_break", -1.0)
 	destroyed.emit()
 	queue_free()

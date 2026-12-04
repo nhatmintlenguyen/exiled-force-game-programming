@@ -53,6 +53,8 @@ func try_fire(muzzle_pos: Vector2, direction: Vector2) -> bool:
 	)
 	_ammo -= 1
 	_cooldown = fire_interval
+	if AudioManager != null:
+		AudioManager.play_sfx("player_fire", -1.5)
 	fired.emit(projectile)
 	EventBus.player_ammo_changed.emit(_ammo, magazine_size)
 	if _ammo == 0:

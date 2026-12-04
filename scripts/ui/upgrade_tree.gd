@@ -21,10 +21,43 @@ var _upgrade_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	if AudioManager != null:
+		AudioManager.play_music("menu")
+	_style_header_button(refund_button)
+	_style_header_button(stages_button)
+	_style_header_button(menu_button)
 	refund_button.pressed.connect(_on_refund_pressed)
-	stages_button.pressed.connect(func(): GameManager.go_to_stage_select())
-	menu_button.pressed.connect(func(): GameManager.go_to_main_menu())
+	stages_button.pressed.connect(func():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_click")
+		GameManager.go_to_stage_select()
+	)
+	menu_button.pressed.connect(func():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_click")
+		GameManager.go_to_main_menu()
+	)
 	refresh()
+
+
+func _style_header_button(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("DFE6EE")
+	normal.border_color = COLOR_BORDER
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("CFDAEA")
+	var disabled_sb := normal.duplicate() as StyleBoxFlat
+	disabled_sb.bg_color = Color("E5EAEE")
+	disabled_sb.border_color = Color("A0AEBE")
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("disabled", disabled_sb)
+	btn.add_theme_color_override("font_color", COLOR_BORDER)
+	btn.add_theme_color_override("font_hover_color", COLOR_ACCENT)
+	btn.add_theme_color_override("font_disabled_color", Color("8C9AAA"))
 
 
 func refresh() -> void:
@@ -96,10 +129,37 @@ func _build_upgrade_card(info: Dictionary) -> Panel:
 	else:
 		btn.text = "NEED %d ★" % cost
 		btn.disabled = true
+	_style_card_button(btn, owned, can_buy)
 	card.add_child(btn)
 	_upgrade_buttons[uid] = btn
 
 	return card
+
+
+func _style_card_button(btn: Button, owned: bool, can_buy: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	if owned:
+		sb.bg_color = Color("CBEAD5")
+		sb.border_color = COLOR_OWNED_BORDER
+		btn.add_theme_stylebox_override("disabled", sb)
+		btn.add_theme_color_override("font_disabled_color", Color("1B6E30"))
+	elif can_buy:
+		sb.bg_color = COLOR_ACCENT
+		sb.border_color = Color("164AB5")
+		var hover := sb.duplicate() as StyleBoxFlat
+		hover.bg_color = Color("2A6EF0")
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", hover)
+		btn.add_theme_stylebox_override("pressed", hover)
+		btn.add_theme_color_override("font_color", Color.WHITE)
+		btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	else:
+		sb.bg_color = Color("D8E0E8")
+		sb.border_color = Color("AAB6C4")
+		btn.add_theme_stylebox_override("disabled", sb)
+		btn.add_theme_color_override("font_disabled_color", COLOR_MUTED)
 
 
 func get_upgrade_button(upgrade_id: String) -> Button:
@@ -117,9 +177,13 @@ func _make_card_style(owned: bool) -> StyleBoxFlat:
 
 func _on_buy_upgrade(uid: String) -> void:
 	if GameManager.purchase_upgrade(uid):
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_upgrade")
 		refresh()
 
 
 func _on_refund_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.refund_all_upgrades()
 	refresh()

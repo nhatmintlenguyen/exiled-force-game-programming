@@ -162,6 +162,8 @@ func _enter_phase_2() -> void:
 	_fire_timer = 0.0
 	_alt_fire_timer = -1.0
 	_vent_cycle_timer = 0.0
+	if AudioManager != null:
+		AudioManager.play_sfx("siren_alert", -1.0)
 	phase_changed.emit(2)
 	_emit_status()
 
@@ -175,6 +177,8 @@ func _start_venting() -> void:
 	if sprite != null:
 		sprite.texture = VENT_TEXTURE
 	_spawn_phase_2_escorts()
+	if AudioManager != null:
+		AudioManager.play_sfx("siren_alert", -1.5)
 	venting_started.emit()
 	_emit_status()
 	queue_redraw()
@@ -193,6 +197,8 @@ func _end_venting() -> void:
 
 
 func _fire_fan_from_offset(offset: Vector2) -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("enemy_fire", -2.0)
 	var origin := global_position + offset
 	var target := _find_nearest_player()
 	var base_angle := PI * 0.5
@@ -205,6 +211,8 @@ func _fire_fan_from_offset(offset: Vector2) -> void:
 
 
 func _fire_spiral_ring() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("enemy_fire", -1.5)
 	var step := TAU / 8.0
 	for i in 8:
 		var angle := _spiral_angle + float(i) * step
@@ -295,6 +303,8 @@ func _on_health_depleted() -> void:
 			if parent != null:
 				parent.add_child(large_fx)
 	_emit_status()
+	if AudioManager != null:
+		AudioManager.play_sfx("bomb_explode")
 	super._on_health_depleted()
 
 

@@ -67,9 +67,16 @@ func set_input_locked(locked: bool) -> void:
 	input_locked = locked
 	if locked:
 		velocity = Vector2.ZERO
+		if AudioManager != null:
+			AudioManager.set_tracks_moving(false)
 	else:
 		_wait_fire_release = Input.is_action_pressed("fire")
 		_wait_dash_release = Input.is_action_pressed("dash")
+
+
+func _exit_tree() -> void:
+	if AudioManager != null:
+		AudioManager.set_tracks_moving(false)
 
 func _physics_process(delta: float) -> void:
 	if input_locked:
@@ -88,6 +95,8 @@ func _physics_process(delta: float) -> void:
 	var normal_velocity := movement.velocity_from_input(input_dir)
 	velocity = dash.current_velocity(normal_velocity)
 	move_and_slide()
+	if AudioManager != null:
+		AudioManager.set_tracks_moving(velocity.length_squared() > 25.0 and not dash.is_dashing())
 	if velocity != Vector2.ZERO:
 		hull.frame = hull_frame_for(velocity.angle())
 	dash.advance(delta)
@@ -117,6 +126,11 @@ func take_damage(amount: float) -> bool:
 		if health.current_health <= 0.0:
 			_spawn_death_explosion()
 			EventBus.player_died.emit()
+		else:
+			if AudioManager != null:
+				AudioManager.play_sfx("player_hit")
+				if health.current_health <= 1.0:
+					AudioManager.play_sfx("siren_alert", -2.5)
 	return taken
 
 func _spawn_death_explosion() -> void:

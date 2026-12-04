@@ -42,6 +42,8 @@ var _animation_time: float = 0.0
 
 func _ready() -> void:
 	GameManager.current_stage_id = 1
+	if AudioManager != null:
+		AudioManager.play_music("combat")
 	var hint := get_node_or_null("../Stage/Hint") as CanvasItem
 	if hint != null:
 		hint.visible = false

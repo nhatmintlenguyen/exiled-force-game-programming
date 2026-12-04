@@ -63,6 +63,8 @@ func _physics_process(delta: float) -> void:
 				if sprite != null:
 					sprite.frame = PlayerTank.hull_frame_for(_aim_angle)
 				fsm.transition_to(EnemyFSM.State.TELEGRAPH)
+				if AudioManager != null:
+					AudioManager.play_sfx("sniper_charge", -2.5)
 				queue_redraw()
 				return
 			var dir := _apply_enemy_separation(_direction_along_astar(target.global_position))
@@ -127,6 +129,8 @@ func _laser_hit_distance(origin: Vector2, dir: Vector2, max_len: float) -> float
 
 func _fire_rail_slug() -> void:
 	fsm.transition_to(EnemyFSM.State.ATTACK)
+	if AudioManager != null:
+		AudioManager.play_sfx("sniper_fire", -1.0)
 	var dir := Vector2.from_angle(_aim_angle)
 	var muzzle := global_position + dir * MUZZLE_OFFSET
 	ObjectPoolManager.spawn_projectile(

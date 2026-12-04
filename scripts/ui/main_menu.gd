@@ -14,9 +14,11 @@ extends Control
 
 
 func _ready() -> void:
+	if AudioManager != null:
+		AudioManager.play_music("menu")
 	continue_button.pressed.connect(_on_continue_pressed)
 	choose_stage_button.pressed.connect(_on_choose_stage_pressed)
-	upgrades_button.pressed.connect(func(): GameManager.go_to_upgrade_tree())
+	upgrades_button.pressed.connect(_on_upgrades_pressed)
 	new_campaign_button.pressed.connect(_on_new_campaign_pressed)
 	sandbox_button.pressed.connect(_on_sandbox_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
@@ -46,18 +48,32 @@ func refresh() -> void:
 
 
 func _on_continue_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.continue_campaign()
 
 
 func _on_choose_stage_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.go_to_stage_select()
 
 
+func _on_upgrades_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
+	GameManager.go_to_upgrade_tree()
+
+
 func _on_new_campaign_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.start_new_campaign()
 
 
 func _on_sandbox_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
 	GameManager.go_to_test_arena()
 
 

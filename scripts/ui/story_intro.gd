@@ -51,6 +51,8 @@ var _page_complete: bool = false
 
 
 func _ready() -> void:
+	if AudioManager != null:
+		AudioManager.play_music("menu")
 	$SkipButton.pressed.connect(_skip_story)
 	_show_page(0)
 

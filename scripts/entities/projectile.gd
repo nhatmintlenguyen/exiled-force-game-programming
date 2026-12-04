@@ -120,6 +120,8 @@ func _physics_process(delta: float) -> void:
 		ricochets_used += 1
 		velocity = reflected_velocity(velocity, normal)
 		rotation = velocity.angle()
+		if AudioManager != null:
+			AudioManager.play_ricochet()
 		ricocheted.emit()
 
 		# Đi tiếp phần quãng đường còn lại trong frame theo hướng phản xạ.
@@ -131,9 +133,13 @@ func _physics_process(delta: float) -> void:
 				var second_collider := second_collision.get_collider() as CollisionObject2D
 				if second_collider != null and second_collider.has_method("take_damage"):
 					second_collider.call("take_damage", damage)
+				elif AudioManager != null:
+					AudioManager.play_sfx("shell_impact", -4.0)
 				_explode()
 		return
 
+	if AudioManager != null:
+		AudioManager.play_sfx("shell_impact", -4.0)
 	_explode()
 
 
@@ -156,6 +162,8 @@ func _process_piercing_motion(motion: Vector2) -> void:
 			remaining = collision.get_remainder()
 			continue
 		# Tường đặc / tường phá được chặn đạn xuyên (không nảy).
+		if AudioManager != null:
+			AudioManager.play_sfx("shell_impact", -3.0)
 		_explode()
 		return
 	_explode()

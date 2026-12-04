@@ -64,6 +64,8 @@ func detonate() -> void:
 	_apply_blast_damage()
 	_destroy_break_walls()
 	_spawn_explosion()
+	if AudioManager != null:
+		AudioManager.play_sfx("bomb_explode")
 	detonated.emit()
 	queue_free()
 

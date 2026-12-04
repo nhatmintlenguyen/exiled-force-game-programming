@@ -60,6 +60,8 @@ func _physics_process(delta: float) -> void:
 				if sprite != null:
 					sprite.frame = PlayerTank.hull_frame_for(_aim_angle)
 				fsm.transition_to(EnemyFSM.State.TELEGRAPH)
+				if AudioManager != null:
+					AudioManager.play_sfx("siren_alert", -4.5)
 				queue_redraw()
 				return
 			var dir: Vector2
@@ -105,6 +107,8 @@ func _draw() -> void:
 
 func _fire_fan() -> void:
 	fsm.transition_to(EnemyFSM.State.ATTACK)
+	if AudioManager != null:
+		AudioManager.play_sfx("enemy_fire", -2.0)
 	var half_spread := deg_to_rad(spread_deg * 0.5)
 	var parity_offset := deg_to_rad(4.0 if _burst_parity % 2 == 1 else 0.0)
 	_burst_parity += 1
