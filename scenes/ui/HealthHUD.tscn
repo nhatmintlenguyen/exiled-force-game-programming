@@ -7,10 +7,11 @@
 [node name="HealthHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 16.0
-offset_top = 250.0
-offset_right = 204.0
-offset_bottom = 280.0
+offset_left = 10.0
+offset_top = 279.0
+offset_right = 198.0
+offset_bottom = 309.0
+scale = Vector2(0.8, 0.8)
 mouse_filter = 2
 script = ExtResource("1_script")
 
@@ -109,3 +110,16 @@ theme_override_font_sizes/font_size = 9
 text = "6 / 6 HP"
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[node name="LowHpBorder" type="ReferenceRect" parent="."]
+visible = false
+top_level = true
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+border_color = Color(0.898, 0.09, 0.247, 0.7)
+border_width = 4.0
+editor_only = false

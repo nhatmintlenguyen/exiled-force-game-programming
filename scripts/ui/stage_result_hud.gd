@@ -46,7 +46,17 @@ func _ready() -> void:
 
 	if _wave_director != null:
 		_wave_director.all_waves_completed.connect(_on_stage_victory)
+		_wave_director.wave_started.connect(_on_wave_started)
+		if _wave_director.current_wave_index >= 0 and not _wave_director.waves.is_empty():
+			_on_wave_started(_wave_director.current_wave_index, _wave_director.waves.size())
 	EventBus.player_died.connect(_on_player_died)
+
+
+func _on_wave_started(wave_index: int, total_waves: int) -> void:
+	var info := GameManager.get_stage_info(stage_id)
+	var par := float(info.get("par_seconds", 120.0))
+	var thresholds := GameManager.star_thresholds(par)
+	target_label.text = "W%d/%d • 3★ ≤ %ds" % [wave_index + 1, total_waves, thresholds.x]
 
 
 func _process(_delta: float) -> void:

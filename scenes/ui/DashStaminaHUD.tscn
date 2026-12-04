@@ -7,10 +7,11 @@
 [node name="DashStaminaHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 16.0
-offset_top = 320.0
-offset_right = 204.0
-offset_bottom = 348.0
+offset_left = 10.0
+offset_top = 334.0
+offset_right = 198.0
+offset_bottom = 362.0
+scale = Vector2(0.8, 0.8)
 mouse_filter = 2
 script = ExtResource("1_script")
 

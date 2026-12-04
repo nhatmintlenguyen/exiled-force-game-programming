@@ -11,11 +11,13 @@ const CRITICAL_BLINK_SPEED := 10.0
 @onready var bar: ProgressBar = $Bar
 @onready var pips_container: Control = $Pips
 @onready var value_label: Label = $ValueLabel
+@onready var low_hp_border: ReferenceRect = get_node_or_null("LowHpBorder") as ReferenceRect
 
 var _frame_style: StyleBoxFlat
 var _bar_fill_style: StyleBoxFlat
 var _pip_styles: Array[StyleBoxFlat] = []
 var _is_critical := false
+var _is_danger_one_hp := false
 var _blink_time := 0.0
 
 
@@ -36,7 +38,7 @@ func _ready() -> void:
 				pip.add_theme_stylebox_override("panel", pip_style)
 				_pip_styles.append(pip_style)
 
-	set_process(false)
+	modulate.a = HudStyle.CLUSTER_REST_ALPHA
 	EventBus.player_health_changed.connect(_on_health_changed)
 
 	var initial_current := Constants.PLAYER_MAX_HEALTH
@@ -50,11 +52,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	HudStyle.update_hud_fade(self, delta)
 	if not _is_critical or _frame_style == null:
 		return
 	_blink_time += delta
 	var pulse := 0.5 + 0.5 * sin(_blink_time * CRITICAL_BLINK_SPEED)
 	_frame_style.border_color = HudStyle.COLOR_BORDER.lerp(HudStyle.COLOR_HP_LOW, pulse)
+	if low_hp_border != null:
+		low_hp_border.visible = _is_danger_one_hp
+		if _is_danger_one_hp:
+			low_hp_border.border_color = Color(0.898, 0.09, 0.247, 0.25 + 0.55 * pulse)
 
 
 func _on_health_changed(current: float, max_health: float) -> void:
@@ -79,11 +86,15 @@ func _on_health_changed(current: float, max_health: float) -> void:
 		value_label.text = "%d / %d HP" % [int(ceil(current)), int(ceil(max_health))]
 
 	_is_critical = current <= 2.0
-	set_process(_is_critical)
+	_is_danger_one_hp = current > 0.0 and current <= 1.0
 	if not _is_critical:
 		_blink_time = 0.0
 		if _frame_style != null:
 			_frame_style.border_color = HudStyle.COLOR_BORDER
+	if low_hp_border != null:
+		low_hp_border.visible = _is_danger_one_hp
+		if _is_danger_one_hp:
+			low_hp_border.border_color = Color(0.898, 0.09, 0.247, 0.8)
 
 
 func _color_for_health(current: float) -> Color:

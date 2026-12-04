@@ -1,0 +1,28 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/boss_fortress.gd" id="1_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/colossal_fortress.png" id="2_sprite"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/fsm/enemy_fsm.gd" id="4_fsm"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_boss"]
+size = Vector2(96, 72)
+
+[node name="BossFortress" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 51
+script = ExtResource("1_boss")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_boss")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2_sprite")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3_health")
+max_health = 200.0
+
+[node name="EnemyFSM" type="Node" parent="."]
+script = ExtResource("4_fsm")

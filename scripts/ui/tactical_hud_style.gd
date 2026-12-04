@@ -1,9 +1,14 @@
 extends RefCounted
 ## Shared GDD-aligned StyleBoxFlat builders for the bottom-left Tactical Console Cluster.
 
-const COLOR_FRAME_BG := Color("E5DFD0")
-const COLOR_BORDER := Color("26354A")
+const COLOR_FRAME_BG := Color(0.898, 0.875, 0.816, 0.76)
+const COLOR_BORDER := Color(0.149, 0.208, 0.29, 0.9)
 const COLOR_TRACK_BG := Color("1E293B")
+
+const CLUSTER_ZONE := Rect2(0.0, 258.0, 185.0, 102.0)
+const CLUSTER_REST_ALPHA := 0.88
+const CLUSTER_FADED_ALPHA := 0.22
+const CLUSTER_FADE_SPEED := 5.0
 
 const COLOR_HP_HIGH := Color("2EA043")
 const COLOR_HP_MID := Color("F2B36B")
@@ -52,3 +57,25 @@ static func apply_bar_styles(
 	bar.add_theme_stylebox_override("background", bg_style)
 	bar.add_theme_stylebox_override("fill", fill_style)
 	return fill_style
+
+
+static func compute_cluster_target_alpha(tree: SceneTree, zone: Rect2 = CLUSTER_ZONE) -> float:
+	if tree == null:
+		return CLUSTER_REST_ALPHA
+	for actor in tree.get_nodes_in_group("tactical_actors"):
+		if actor is Node2D and is_instance_valid(actor):
+			var node2d := actor as Node2D
+			if node2d.visible and zone.has_point(node2d.global_position):
+				return CLUSTER_FADED_ALPHA
+	if ObjectPoolManager != null:
+		for shell in ObjectPoolManager.active_projectiles:
+			if is_instance_valid(shell) and shell.visible and zone.has_point(shell.global_position):
+				return CLUSTER_FADED_ALPHA
+	return CLUSTER_REST_ALPHA
+
+
+static func update_hud_fade(hud: Control, delta: float, zone: Rect2 = CLUSTER_ZONE) -> void:
+	if hud == null or not hud.is_inside_tree():
+		return
+	var target := compute_cluster_target_alpha(hud.get_tree(), zone)
+	hud.modulate.a = move_toward(hud.modulate.a, target, CLUSTER_FADE_SPEED * delta)

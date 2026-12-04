@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 156
+const EXPECTED_CHECKS := 169
 
 var _failures: int = 0
 var _checks: int = 0
@@ -38,6 +38,18 @@ var _sniper_stage: Node2D
 var _sniper_player: PlayerTank
 var _test_sniper: SniperStrider
 var _sniper_shell: Projectile
+var _polish_stage: Node2D
+var _polish_player: PlayerTank
+var _polish_hud: HealthHUD
+var _boss_stage: Node2D
+var _boss_player: PlayerTank
+var _test_boss: BossFortress
+var _boss_died: bool = false
+var _boss_escorts_checked: bool = false
+var _boss_spiral_checked: bool = false
+var _boss_vent_checked: bool = false
+var _nav_test_stage: Node2D
+var _nav_test_player: PlayerTank
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -357,10 +369,10 @@ func _test_f17_game_manager() -> void:
 	GameManager.reset_progress()
 	GameManager.dev_unlock_all = true
 	var dev_ok := true
-	for sid in range(1, 10):
+	for sid in range(1, 11):
 		dev_ok = dev_ok and GameManager.is_stage_unlocked(sid)
-	_check(dev_ok and not GameManager.is_stage_unlocked(10),
-		"Chế độ DEV Unlock All mở khóa ngay mọi màn đã triển khai (Màn 1-9)")
+	_check(dev_ok,
+		"Chế độ DEV Unlock All mở khóa ngay mọi màn đã triển khai (Màn 1-10)")
 
 	GameManager.save_path = "user://test_save_progress.cfg"
 	GameManager.auto_save_enabled = true
@@ -1029,10 +1041,10 @@ func _physics_process(_delta: float) -> void:
 		var s9_locked := select_menu.get_stage_button(9) != null and select_menu.get_stage_button(9).disabled
 		select_menu.unlock_all_button.pressed.emit()
 		var s9_unlocked := select_menu.get_stage_button(9) != null and not select_menu.get_stage_button(9).disabled
-		var s10_soon := select_menu.get_stage_button(10) != null and select_menu.get_stage_button(10).disabled
+		var s10_unlocked := select_menu.get_stage_button(10) != null and not select_menu.get_stage_button(10).disabled
 		_check(
-			card_count == 10 and s1_play and s9_locked and s9_unlocked and s10_soon,
-			"StageSelectMenu hiển thị đủ 10 thẻ màn; nút Unlock All mở khóa ngay Màn 01-09 để playtest"
+			card_count == 10 and s1_play and s9_locked and s9_unlocked and s10_unlocked,
+			"StageSelectMenu hiển thị đủ 10 thẻ màn; nút Unlock All mở khóa ngay Màn 01-10 để playtest"
 		)
 		remove_child(select_menu)
 		select_menu.queue_free()
@@ -1128,8 +1140,8 @@ func _physics_process(_delta: float) -> void:
 		s9_dir.elapsed_time = 90.0
 		s9_dir.all_waves_completed.emit()
 		_check(
-			s9_result.result_panel.visible and not s9_result.next_button.visible,
-			"StageResultHUD trên Màn 09 (FortressPerimeter) ẩn Next Stage vì Boss Màn 10 thuộc M4"
+			s9_result.result_panel.visible and s9_result.next_button.visible,
+			"StageResultHUD trên Màn 09 (FortressPerimeter) hiện Next Stage để tiến vào Boss Màn 10"
 		)
 		remove_child(s9)
 		s9.queue_free()
@@ -1174,10 +1186,182 @@ func _physics_process(_delta: float) -> void:
 		remove_child(s2_fail)
 		s2_fail.queue_free()
 		GameManager.reset_progress()
-	elif _frame == 1367:
+
+		print("Bước 1 & Bước 2: i-frame 0,5 s, viền đỏ 1 HP và Boss Colossal Fortress (F-13)")
+		_polish_stage = Node2D.new()
+		add_child(_polish_stage)
+		_polish_player = (load("res://scenes/entities/PlayerTank.tscn") as PackedScene).instantiate() as PlayerTank
+		_polish_player.global_position = Vector2(120, 180)
+		_polish_stage.add_child(_polish_player)
+		_polish_hud = (load("res://scenes/ui/HealthHUD.tscn") as PackedScene).instantiate() as HealthHUD
+		_polish_hud.player_path = NodePath("../PlayerTank")
+		_polish_stage.add_child(_polish_hud)
+		var first_hit := _polish_player.take_damage(2.0)
+		var blocked_hit := _polish_player.take_damage(1.0)
+		_check(
+			first_hit and not blocked_hit and is_equal_approx(_polish_player.health.current_health, 4.0) and _polish_player.is_invulnerable(),
+			"PlayerTank bật khung bất tử 0,5 s ngay sau khi trúng đòn (chặn sát thương liên tiếp trong cùng loạt đạn)"
+		)
+
+		var boss_arena := (load("res://scenes/stages/ColossalFortress.tscn") as PackedScene).instantiate()
+		add_child(boss_arena)
+		var ba_nav := boss_arena.get_node("ArenaNavigation") as ArenaNavigation
+		var ba_dir := boss_arena.get_node("WaveDirector") as WaveDirector
+		var ba_result := boss_arena.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		var ba_hp_val := boss_arena.get_node("HUDLayer/BossHealthPanel/ValueLabel") as Label
+		_check(
+			ba_dir.alive_enemies.size() == 1
+			and ba_dir.alive_enemies[0] is BossFortress
+			and ba_dir.alive_enemies[0].global_position == Vector2(320, 100)
+			and ba_nav.is_cell_solid(Vector2i(8, 11)),
+			"ColossalFortress.tscn khởi đầu chỉ có duy nhất 1 Boss (200 HP) tại (320, 100) và 2 trụ chắn A*"
+		)
+		ba_dir.elapsed_time = 100.0
+		ba_dir.all_waves_completed.emit()
+		_check(
+			ba_hp_val.text == "200 / 200" and ba_result.result_panel.visible and not ba_result.next_button.visible,
+			"BossHealthPanel hiển thị đúng HP và ẩn nút Next Stage khi đánh bại Boss cuối"
+		)
+		remove_child(boss_arena)
+		boss_arena.queue_free()
+
+		_boss_stage = Node2D.new()
+		add_child(_boss_stage)
+		var b_proj_layer := Node2D.new()
+		b_proj_layer.name = "ProjectileLayer"
+		b_proj_layer.add_to_group("projectile_layer")
+		_boss_stage.add_child(b_proj_layer)
+		var b_enemies := Node2D.new()
+		b_enemies.name = "Enemies"
+		_boss_stage.add_child(b_enemies)
+		_boss_player = (load("res://scenes/entities/PlayerTank.tscn") as PackedScene).instantiate() as PlayerTank
+		_boss_player.global_position = Vector2(320, 300)
+		_boss_stage.add_child(_boss_player)
+		_boss_player.set_physics_process(false)
+		_test_boss = (load("res://scenes/entities/BossFortress.tscn") as PackedScene).instantiate() as BossFortress
+		_test_boss.global_position = Vector2(320, 100)
+		_test_boss.spawn_warmup_duration = 0.05
+		_test_boss.phase1_fire_interval = 0.1
+		_test_boss.phase1_spawn_interval = 0.35
+		_test_boss.phase2_fire_interval = 0.1
+		_test_boss.phase2_vent_interval = 0.2
+		_test_boss.phase2_vent_duration = 0.2
+		_test_boss.died.connect(func(_e): _boss_died = true)
+		b_enemies.add_child(_test_boss)
+	elif _frame == 1400:
+		var post_hit := _polish_player.take_damage(3.0)
+		var border_on := _polish_hud.low_hp_border != null and _polish_hud.low_hp_border.visible
+		_check(
+			post_hit and is_equal_approx(_polish_player.health.current_health, 1.0) and border_on,
+			"Sau 0,5 s bất tử hết hạn và ở mức 1 HP, HealthHUD bật viền đỏ cảnh báo nguy kịch"
+		)
+		_check(
+			_polish_hud.scale == Vector2(0.8, 0.8) and _polish_hud.modulate.a >= 0.85,
+			"Cụm HUD thu gọn tỷ lệ 0,8x sát mép dưới và giữ rõ khi không có vật thể che vùng góc"
+		)
+		_polish_player.global_position = Vector2(80, 310)
+
+		var enemy_proj_count := 0
+		for shell in ObjectPoolManager.active_projectiles:
+			if not shell.is_player_shell:
+				enemy_proj_count += 1
+		var escort_count := _boss_stage.get_node("Enemies").get_child_count() - 1
+		_boss_escorts_checked = (
+			_test_boss.phase == 1
+			and _test_boss.global_position.x > 320.0
+			and enemy_proj_count >= 3
+			and escort_count == 2
+		)
+		_check(_boss_escorts_checked,
+			"Boss Pha 1 tuần tra ngang, bắn quạt 3 viên và đẻ 2 robot hộ tống")
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			if not shell.is_player_shell:
+				ObjectPoolManager.release(shell)
+		_test_boss.take_damage(100.0)
+	elif _frame == 1410:
+		_check(
+			_polish_hud.modulate.a < 0.35,
+			"Proximity Fade tự làm mờ cụm HUD góc dưới-trái khi xe tăng hoặc đạn đi vào vùng này"
+		)
+		remove_child(_polish_stage)
+		_polish_stage.queue_free()
+
+		var p2_shells := 0
+		for shell in ObjectPoolManager.active_projectiles:
+			if not shell.is_player_shell:
+				p2_shells += 1
+		_boss_spiral_checked = _test_boss.phase == 2 and is_equal_approx(_test_boss.move_speed, 90.0) and p2_shells >= 8
+		_check(_boss_spiral_checked,
+			"Boss giảm xuống <= 50% HP (100 HP) chuyển sang Pha 2 (90 px/s) và bắn vòng xoắn ốc 8 viên 360°")
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			if not shell.is_player_shell:
+				ObjectPoolManager.release(shell)
+	elif _frame == 1418:
+		var hp_before_vent_hit := _test_boss.health.current_health
+		_test_boss.take_damage(10.0)
+		var vent_damage_dealt := hp_before_vent_hit - _test_boss.health.current_health
+		var escort_total := _boss_stage.get_node("Enemies").get_child_count() - 1
+		_boss_vent_checked = (
+			_test_boss.is_venting
+			and _test_boss.sprite.texture == BossFortress.VENT_TEXTURE
+			and escort_total >= 4
+			and is_equal_approx(vent_damage_dealt, 15.0)
+		)
+		_check(_boss_vent_checked,
+			"Boss Pha 2 định kỳ vào trạng thái Venting: đổi sprite lộ lõi, gọi thêm 2 lính và nhận +50% sát thương")
+	elif _frame == 1432:
+		var normal_restored := not _test_boss.is_venting and _test_boss.sprite.texture == BossFortress.NORMAL_TEXTURE
+		_test_boss.take_damage(200.0)
+		_check(normal_restored and _boss_died,
+			"Boss kết thúc Venting khôi phục sprite thường; khi Boss bị tiêu diệt toàn bộ lính hộ tống nổ dây chuyền theo")
+	elif _frame == 1434:
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			ObjectPoolManager.release(shell)
+		remove_child(_boss_stage)
+		_boss_stage.queue_free()
+
+		print("Hồi quy HUD & AI Pathing: tự ẩn WaveBannerHUD và bot vượt trụ tiếp cận người chơi")
+		_nav_test_stage = (load("res://scenes/stages/CrossfireTrenches.tscn") as PackedScene).instantiate()
+		add_child(_nav_test_stage)
+		_nav_test_player = _nav_test_stage.get_node("PlayerTank") as PlayerTank
+		_nav_test_player.set_physics_process(false)
+		var nt_result := _nav_test_stage.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		_check(
+			nt_result.target_label.text.begins_with("W1/2"),
+			"TimerPanel góc trên-phải hiển thị số Wave hiện tại (W1/2) thay cho banner che giữa màn hình"
+		)
+	elif _frame == 1528:
+		var nt_banner := _nav_test_stage.get_node("HUDLayer/WaveBannerHUD") as WaveBannerHUD
+		_check(
+			not nt_banner.banner_panel.visible,
+			"WaveBannerHUD tự ẩn sau 1,5 s khi vào wave để không che bot hay người chơi"
+		)
+	elif _frame == 1590:
+		var nt_enemies := _nav_test_stage.get_node("Enemies")
+		var stalker_crossed := _nav_test_player.health.current_health < Constants.PLAYER_MAX_HEALTH
+		var guncarrier_los_valid := true
+		for child in nt_enemies.get_children():
+			if child is Stalker:
+				if (child as Stalker).global_position.x < 200.0:
+					stalker_crossed = true
+			elif child is Guncarrier:
+				var gc := child as Guncarrier
+				if gc.fsm.state == EnemyFSM.State.TELEGRAPH and not gc._has_line_of_sight(_nav_test_player.global_position):
+					guncarrier_los_valid = false
+		_check(
+			stalker_crossed and guncarrier_los_valid,
+			"Bot trong CrossfireTrenches vượt qua các trụ thép tiếp cận người chơi đứng yên và Guncarrier chỉ báo hiệu khi có LoS"
+		)
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			ObjectPoolManager.release(shell)
+		remove_child(_nav_test_stage)
+		_nav_test_stage.queue_free()
+		GameManager.reset_progress()
 		print("")
 		print("Kết quả: %d/%d đạt" % [_checks - _failures, _checks])
 		if _checks != EXPECTED_CHECKS:
 			print("LỖI: chạy %d phép kiểm tra, kỳ vọng %d (có phép kiểm tra bị bỏ qua)" % [_checks, EXPECTED_CHECKS])
 			_failures += 1
 		get_tree().quit(1 if _failures > 0 else 0)
+	elif _frame == 1367:
+		pass

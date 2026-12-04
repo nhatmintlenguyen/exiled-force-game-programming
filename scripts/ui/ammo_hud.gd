@@ -13,6 +13,7 @@ var _icons: Array[TextureRect] = []
 
 
 func _ready() -> void:
+	modulate.a = HudStyle.CLUSTER_REST_ALPHA
 	if console_frame != null:
 		console_frame.add_theme_stylebox_override("panel", HudStyle.make_console_frame_style())
 	if reload_bar != null:
@@ -33,6 +34,10 @@ func _ready() -> void:
 	else:
 		_update_icons(_icons.size())
 		reload_bar.visible = false
+
+
+func _process(delta: float) -> void:
+	HudStyle.update_hud_fade(self, delta)
 
 
 func _on_ammo_changed(current: int, _max_capacity: int) -> void:

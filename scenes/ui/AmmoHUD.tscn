@@ -6,10 +6,11 @@
 [node name="AmmoHUD" type="Control" unique_id=299724257]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 16.0
-offset_top = 284.0
-offset_right = 136.0
-offset_bottom = 316.0
+offset_left = 10.0
+offset_top = 306.0
+offset_right = 130.0
+offset_bottom = 338.0
+scale = Vector2(0.8, 0.8)
 mouse_filter = 2
 script = ExtResource("1_script")
 

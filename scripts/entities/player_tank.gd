@@ -1,6 +1,9 @@
 class_name PlayerTank
 extends CharacterBody2D
 
+const EXPLOSION_EFFECT_SCENE: PackedScene = preload("res://scenes/effects/ExplosionEffect.tscn")
+const HIT_FLASH_COLOR := Color(2.2, 0.65, 0.65, 1.0)
+
 @onready var hull: Sprite2D = $Hull
 @onready var turret: TankTurret = $Turret
 @onready var movement: MovementComponent = $MovementComponent
@@ -12,10 +15,36 @@ extends CharacterBody2D
 var input_locked: bool = false
 var _wait_fire_release: bool = false
 var _wait_dash_release: bool = false
+var _hit_invuln_timer: float = 0.0
+var _hit_flash_timer: float = 0.0
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	add_to_group("tactical_actors")
 	EventBus.player_health_changed.emit(health.current_health, health.max_health)
+
+func _process(delta: float) -> void:
+	if _hit_flash_timer > 0.0:
+		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
+	if _hit_invuln_timer > 0.0:
+		_hit_invuln_timer = maxf(0.0, _hit_invuln_timer - delta)
+	_update_hit_visuals()
+
+func _update_hit_visuals() -> void:
+	var tint := Color.WHITE
+	if _hit_flash_timer > 0.0:
+		tint = HIT_FLASH_COLOR
+	elif _hit_invuln_timer > 0.0:
+		tint.a = 0.35 + 0.65 * absf(sin(_hit_invuln_timer * 28.0))
+	if hull != null:
+		hull.modulate = tint
+	if turret != null:
+		turret.modulate = tint
+
+func reset_combat_state() -> void:
+	_hit_invuln_timer = 0.0
+	_hit_flash_timer = 0.0
+	_update_hit_visuals()
 
 func set_input_locked(locked: bool) -> void:
 	input_locked = locked
@@ -57,14 +86,30 @@ static func hull_frame_for(angle: float) -> int:
 	return int(round(fposmod(angle, TAU) / (TAU / 8.0))) % 8
 
 func is_invulnerable() -> bool:
-	return dash.is_invulnerable()
+	return dash.is_invulnerable() or _hit_invuln_timer > 0.0
 
 func take_damage(amount: float) -> bool:
 	if is_invulnerable():
 		return false
 	var taken := health.take_damage(amount)
 	if taken:
+		_hit_invuln_timer = Constants.PLAYER_HIT_INVULN_DURATION
+		_hit_flash_timer = Constants.PLAYER_HIT_FLASH_DURATION
+		_update_hit_visuals()
 		EventBus.player_health_changed.emit(health.current_health, health.max_health)
 		if health.current_health <= 0.0:
+			_spawn_death_explosion()
 			EventBus.player_died.emit()
 	return taken
+
+func _spawn_death_explosion() -> void:
+	if not is_inside_tree():
+		return
+	var effect := EXPLOSION_EFFECT_SCENE.instantiate() as Node2D
+	if effect == null:
+		return
+	effect.global_position = global_position
+	var effect_layer := get_tree().get_first_node_in_group("effect_layer") as Node2D
+	var parent: Node = effect_layer if effect_layer != null else get_parent()
+	if parent != null:
+		parent.add_child(effect)

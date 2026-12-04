@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 signal died(enemy: EnemyBase)
 
+const WALL_LOS_MASK := Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL
+
 @export var max_health: float = 2.0
 @export var move_speed: float = 120.0
 
@@ -31,12 +33,12 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	add_to_group("tactical_actors")
 	collision_layer = Constants.LAYER_ENEMY_TANK
 	collision_mask = (
 		Constants.LAYER_SOLID_WALL
 		| Constants.LAYER_BREAK_WALL
 		| Constants.LAYER_PLAYER_TANK
-		| Constants.LAYER_ENEMY_TANK
 	)
 	_ensure_health()
 
@@ -97,14 +99,64 @@ func _find_nearest_player() -> PlayerTank:
 	return best
 
 
+func _has_line_of_sight(target_pos: Vector2, half_width: float = 0.0) -> bool:
+	if not is_inside_tree():
+		return true
+	var space_state := get_world_2d().direct_space_state
+	var diff := target_pos - global_position
+	if diff.length_squared() < 1.0:
+		return true
+	var query := PhysicsRayQueryParameters2D.create(
+		global_position, target_pos, WALL_LOS_MASK, [get_rid()]
+	)
+	if not space_state.intersect_ray(query).is_empty():
+		return false
+	if half_width <= 0.0:
+		return true
+	var perp := diff.normalized().orthogonal() * half_width
+	for offset in [-perp, perp]:
+		var side_query := PhysicsRayQueryParameters2D.create(
+			global_position + offset, target_pos + offset, WALL_LOS_MASK, [get_rid()]
+		)
+		if not space_state.intersect_ray(side_query).is_empty():
+			return false
+	return true
+
+
 func _direction_along_astar(target_pos: Vector2) -> Vector2:
+	if _has_line_of_sight(target_pos, 12.0):
+		var direct := target_pos - global_position
+		return direct.normalized() if direct.length_squared() > 0.001 else Vector2.ZERO
 	if is_inside_tree():
 		var nav := get_tree().get_first_node_in_group("arena_navigation") as ArenaNavigation
 		if nav != null:
 			var path := nav.find_path_world(global_position, target_pos)
 			if path.size() >= 2:
-				var next_pt := path[1]
+				var waypoint_idx := 1
+				if path.size() >= 3 and global_position.distance_to(path[1]) <= 12.0:
+					waypoint_idx = 2
+				var next_pt := path[waypoint_idx]
 				if global_position.distance_to(next_pt) > 2.0:
 					return (next_pt - global_position).normalized()
 	var diff := target_pos - global_position
 	return diff.normalized() if diff.length_squared() > 0.001 else Vector2.ZERO
+
+
+func _apply_enemy_separation(desired_dir: Vector2, radius: float = 22.0, weight: float = 0.35) -> Vector2:
+	if desired_dir.length_squared() < 0.001 or not is_inside_tree():
+		return desired_dir
+	var parent := get_parent()
+	if parent == null:
+		return desired_dir
+	var push := Vector2.ZERO
+	for sibling in parent.get_children():
+		if sibling == self or not (sibling is EnemyBase):
+			continue
+		var other := sibling as EnemyBase
+		var away := global_position - other.global_position
+		var dist := away.length()
+		if dist > 0.01 and dist < radius:
+			push += away.normalized() * ((radius - dist) / radius)
+	if push.length_squared() < 0.0001:
+		return desired_dir
+	return (desired_dir + push.normalized() * weight).normalized()

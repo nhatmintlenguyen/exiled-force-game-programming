@@ -14,6 +14,9 @@ const ENEMY_TEXTURE := preload(
 const SNIPER_PIERCE_TEXTURE := preload(
 	"res://assets/sprites/projectiles/shell_sniper_pierce.png"
 )
+const IMPACT_EFFECT_SCENE: PackedScene = preload(
+	"res://scenes/effects/ExplosionEffect.tscn"
+)
 
 var is_player_shell: bool = true
 var is_piercing: bool = false
@@ -182,5 +185,13 @@ static func reflected_velocity(incoming: Vector2, normal: Vector2) -> Vector2:
 	return incoming - 2.0 * incoming.dot(unit_normal) * unit_normal
 
 func _explode() -> void:
-	# F-06 hiện biểu diễn nổ bằng việc trả đạn về pool; FX sẽ được nối sau.
+	if is_inside_tree():
+		var proj_parent := get_parent()
+		if proj_parent != null and proj_parent != ObjectPoolManager:
+			var spark := IMPACT_EFFECT_SCENE.instantiate() as ExplosionEffect
+			if spark != null:
+				spark.scale = Vector2(0.15, 0.15)
+				spark.frame_duration = 0.03
+				spark.global_position = global_position
+				proj_parent.add_child(spark)
 	ObjectPoolManager.release(self)

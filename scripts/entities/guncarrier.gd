@@ -54,7 +54,8 @@ func _physics_process(delta: float) -> void:
 			var to_target := target.global_position - global_position
 			var dist := to_target.length()
 			_aim_angle = to_target.angle()
-			if dist >= 160.0 and dist <= preferred_range + 30.0:
+			var has_los := _has_line_of_sight(target.global_position)
+			if has_los and dist >= 160.0 and dist <= preferred_range + 30.0:
 				velocity = Vector2.ZERO
 				if sprite != null:
 					sprite.frame = PlayerTank.hull_frame_for(_aim_angle)
@@ -62,10 +63,10 @@ func _physics_process(delta: float) -> void:
 				queue_redraw()
 				return
 			var dir: Vector2
-			if dist > preferred_range + 30.0:
-				dir = _direction_along_astar(target.global_position)
+			if not has_los or dist > preferred_range + 30.0:
+				dir = _apply_enemy_separation(_direction_along_astar(target.global_position))
 			else:
-				dir = -to_target.normalized()
+				dir = _apply_enemy_separation(-to_target.normalized())
 			velocity = dir * move_speed
 			move_and_slide()
 			if sprite != null:

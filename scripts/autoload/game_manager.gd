@@ -88,8 +88,8 @@ const STAGES: Array[Dictionary] = [
 		"name": "Colossal Fortress",
 		"par_seconds": 180.0,
 		"untimed": false,
-		"summary": "Boss 200 HP • Requires 19★ (M4 Coming Soon)",
-		"scene_path": "",
+		"summary": "Boss 200 HP • 2 Phases + Venting",
+		"scene_path": "res://scenes/stages/ColossalFortress.tscn",
 	},
 ]
 

@@ -19,7 +19,7 @@ func setup_grid() -> void:
 	astar.region = Rect2i(0, 0, GRID_WIDTH, GRID_HEIGHT)
 	astar.cell_size = Vector2(Constants.TILE_SIZE, Constants.TILE_SIZE)
 	astar.offset = Vector2(Constants.TILE_SIZE * 0.5, Constants.TILE_SIZE * 0.5)
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	astar.update()
 
 	for x in GRID_WIDTH:
@@ -82,17 +82,19 @@ func _sync_stage_obstacles() -> void:
 func _mark_static_body_solid(body: StaticBody2D) -> void:
 	if body == null or (body.collision_layer & Constants.LAYER_SOLID_WALL) == 0:
 		return
+	var tile := float(Constants.TILE_SIZE)
 	for child in body.get_children():
 		if child is CollisionShape2D:
 			var cs := child as CollisionShape2D
 			if cs.shape is RectangleShape2D:
 				var rect_shape := cs.shape as RectangleShape2D
 				var center := body.global_position + cs.position
-				var half := rect_shape.size * 0.5
-				var min_pt := center - half + Vector2(1.0, 1.0)
-				var max_pt := center + half - Vector2(1.0, 1.0)
-				var min_cell := world_to_cell(min_pt)
-				var max_cell := world_to_cell(max_pt)
+				var wall_rect := Rect2(center - rect_shape.size * 0.5, rect_shape.size)
+				var min_cell := world_to_cell(wall_rect.position)
+				var max_cell := world_to_cell(wall_rect.end - Vector2(0.1, 0.1))
 				for cx in range(min_cell.x, max_cell.x + 1):
 					for cy in range(min_cell.y, max_cell.y + 1):
-						set_cell_solid(Vector2i(cx, cy), true)
+						var cell_rect := Rect2(Vector2(float(cx) * tile, float(cy) * tile), Vector2(tile, tile))
+						var overlap := cell_rect.intersection(wall_rect)
+						if overlap.get_area() >= 100.0:
+							set_cell_solid(Vector2i(cx, cy), true)

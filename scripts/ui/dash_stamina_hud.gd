@@ -27,7 +27,7 @@ func _ready() -> void:
 	if not player_path.is_empty() and has_node(player_path):
 		_player = get_node(player_path) as PlayerTank
 
-	set_process(false)
+	modulate.a = HudStyle.CLUSTER_REST_ALPHA
 	EventBus.player_stamina_changed.connect(_on_stamina_changed)
 
 	var initial_ratio := _player.dash.stamina_ratio() if is_instance_valid(_player) else 1.0
@@ -36,8 +36,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	HudStyle.update_hud_fade(self, delta)
 	if _ready_flash_time <= 0.0 or _frame_style == null:
-		set_process(false)
 		return
 	_ready_flash_time = maxf(0.0, _ready_flash_time - delta)
 	var t := _ready_flash_time / READY_FLASH_DURATION
@@ -46,7 +46,6 @@ func _process(delta: float) -> void:
 	if _ready_flash_time <= 0.0:
 		_frame_style.border_color = HudStyle.COLOR_BORDER
 		_frame_style.bg_color = HudStyle.COLOR_FRAME_BG
-		set_process(false)
 
 
 func _on_stamina_changed(ratio: float) -> void:
@@ -61,7 +60,6 @@ func _apply_stamina(ratio: float, allow_flash: bool) -> void:
 	var is_ready := clamped >= 1.0
 	if allow_flash and not _was_ready and is_ready:
 		_ready_flash_time = READY_FLASH_DURATION
-		set_process(true)
 	_was_ready = is_ready
 
 	if status_label != null:

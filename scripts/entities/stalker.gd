@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 				fsm.transition_to(EnemyFSM.State.TELEGRAPH)
 				queue_redraw()
 				return
-			var dir := _direction_along_astar(target.global_position)
+			var dir := _apply_enemy_separation(_direction_along_astar(target.global_position))
 			velocity = dir * move_speed
 			move_and_slide()
 			if velocity.length_squared() > 1.0 and sprite != null:

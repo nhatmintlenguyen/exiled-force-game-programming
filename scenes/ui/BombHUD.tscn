@@ -6,10 +6,11 @@
 [node name="BombHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 140.0
-offset_top = 284.0
-offset_right = 204.0
-offset_bottom = 316.0
+offset_left = 109.0
+offset_top = 306.0
+offset_right = 173.0
+offset_bottom = 338.0
+scale = Vector2(0.8, 0.8)
 mouse_filter = 2
 script = ExtResource("1_script")
 

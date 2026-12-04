@@ -292,6 +292,7 @@ func _on_duel_enemy_died(enemy: EnemyBase) -> void:
 func _on_player_died() -> void:
 	# Khôi phục máu xe người chơi và cho thử lại bài đối kháng hiện tại nếu tử trận
 	player.health.current_health = player.health.max_health
+	player.reset_combat_state()
 	player.global_position = Vector2(100, 180)
 	EventBus.player_health_changed.emit(player.health.current_health, player.health.max_health)
 	if current_duel_enemy != null and is_instance_valid(current_duel_enemy):

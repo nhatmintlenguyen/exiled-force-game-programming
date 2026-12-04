@@ -17,6 +17,8 @@ const MAGAZINE_SIZE := 4
 const RELOAD_DURATION := 1.0       # giây tự nạp đầy khi băng về 0
 const BARREL_LENGTH := 14.0        # px, từ tâm tháp pháo tới đầu nòng
 const PLAYER_MAX_HEALTH := 6.0     # HP
+const PLAYER_HIT_INVULN_DURATION := 0.5  # giây bất tử sau khi trúng đòn
+const PLAYER_HIT_FLASH_DURATION := 0.1   # giây nháy trắng-đỏ khi trúng đòn
 const BOMB_COUNT := 2
 const BOMB_FUSE_TIME := 2.0        # giây
 const BOMB_BLAST_RADIUS := 80.0    # px
@@ -47,6 +49,20 @@ const SNIPER_LOCK_LEAD_TIME := 0.45
 const SNIPER_RECOVER_TIME := 1.2
 const SNIPER_BULLET_SPEED := 650.0
 const SNIPER_BULLET_DAMAGE := 2.0
+
+# Boss cuối Colossal Fortress (F-13, GDD mục 7.3.4)
+const BOSS_HEALTH := 200.0
+const BOSS_PHASE1_SPEED := 60.0
+const BOSS_PHASE2_SPEED := 90.0
+const BOSS_PHASE1_FIRE_INTERVAL := 2.5
+const BOSS_PHASE1_SPAWN_INTERVAL := 12.0
+const BOSS_PHASE1_BULLET_SPEED := 240.0
+const BOSS_PHASE1_SPREAD_DEG := 40.0
+const BOSS_PHASE2_FIRE_INTERVAL := 1.2
+const BOSS_PHASE2_BULLET_SPEED := 220.0
+const BOSS_PHASE2_VENT_INTERVAL := 15.0
+const BOSS_PHASE2_VENT_DURATION := 5.0
+const BOSS_VENT_DAMAGE_MULT := 1.5
 
 # Lớp va chạm vật lý 2D (giá trị bit; trùng tên lớp trong project.godot)
 const LAYER_PLAYER_TANK := 1 << 0

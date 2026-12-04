@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 				fsm.transition_to(EnemyFSM.State.TELEGRAPH)
 				queue_redraw()
 				return
-			var dir := _direction_along_astar(target.global_position)
+			var dir := _apply_enemy_separation(_direction_along_astar(target.global_position))
 			velocity = dir * move_speed
 			move_and_slide()
 			if velocity.length_squared() > 1.0 and sprite != null:
@@ -110,16 +110,6 @@ func _draw() -> void:
 		draw_line(start_pt, end_pt, Color(0.898, 0.09, 0.247, 0.16), 3.0, true)
 		draw_line(start_pt, end_pt, Color(0.898, 0.09, 0.247, 0.65), 1.2, true)
 	draw_circle(end_pt, 2.2, Color(0.898, 0.09, 0.247, 0.9))
-
-
-func _has_line_of_sight(target_pos: Vector2) -> bool:
-	if not is_inside_tree():
-		return true
-	var space_state := get_world_2d().direct_space_state
-	var query := PhysicsRayQueryParameters2D.create(
-		global_position, target_pos, WALL_MASK, [get_rid()]
-	)
-	return space_state.intersect_ray(query).is_empty()
 
 
 func _laser_hit_distance(origin: Vector2, dir: Vector2, max_len: float) -> float:

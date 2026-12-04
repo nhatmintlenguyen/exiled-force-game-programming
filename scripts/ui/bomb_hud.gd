@@ -12,6 +12,7 @@ var _icons: Array[TextureRect] = []
 
 
 func _ready() -> void:
+	modulate.a = HudStyle.CLUSTER_REST_ALPHA
 	if console_frame != null:
 		console_frame.add_theme_stylebox_override("panel", HudStyle.make_console_frame_style())
 	if not player_path.is_empty() and has_node(player_path):
@@ -23,6 +24,10 @@ func _ready() -> void:
 		_update_icons(_player.bombs.remaining_count())
 	else:
 		_update_icons(_icons.size())
+
+
+func _process(delta: float) -> void:
+	HudStyle.update_hud_fade(self, delta)
 
 
 func _on_bombs_changed(remaining: int, _capacity: int) -> void:
