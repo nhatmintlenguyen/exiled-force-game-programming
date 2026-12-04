@@ -28,10 +28,12 @@ func _ready() -> void:
 	EventBus.player_reload_progress.connect(_on_reload_progress)
 	EventBus.player_reload_completed.connect(_on_reload_completed)
 	if is_instance_valid(_player):
+		_ensure_slot_count(_player.weapon.magazine_size)
 		_update_icons(_player.weapon.ammo_count())
 		reload_bar.visible = _player.weapon.is_reloading()
 		reload_bar.value = _player.weapon.reload_progress() * 100.0
 	else:
+		_ensure_slot_count(_icons.size())
 		_update_icons(_icons.size())
 		reload_bar.visible = false
 
@@ -40,12 +42,33 @@ func _process(delta: float) -> void:
 	HudStyle.update_hud_fade(self, delta)
 
 
-func _on_ammo_changed(current: int, _max_capacity: int) -> void:
+func _on_ammo_changed(current: int, max_capacity: int) -> void:
+	_ensure_slot_count(max_capacity)
 	_update_icons(current)
+
+
+func _ensure_slot_count(max_capacity: int) -> void:
+	var target := maxi(1, max_capacity)
+	while _icons.size() < target and not _icons.is_empty():
+		var template := _icons[0]
+		var extra := template.duplicate() as TextureRect
+		extra.name = "Shell%d" % _icons.size()
+		$Shells.add_child(extra)
+		_icons.append(extra)
+	var step := 22.0 if target <= 4 else (82.0 - 16.0) / float(maxi(1, target - 1))
+	for i in _icons.size():
+		var icon := _icons[i]
+		icon.visible = i < target
+		icon.offset_left = float(i) * step
+		icon.offset_right = icon.offset_left + 16.0
+		icon.offset_top = 0.0
+		icon.offset_bottom = 16.0
 
 
 func _update_icons(ammo: int) -> void:
 	for i in _icons.size():
+		if not _icons[i].visible:
+			continue
 		_icons[i].modulate = Color.WHITE if i < ammo else Color(1.0, 1.0, 1.0, 0.18)
 
 

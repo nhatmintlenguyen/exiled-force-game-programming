@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 169
+const EXPECTED_CHECKS := 168
 
 var _failures: int = 0
 var _checks: int = 0
@@ -337,11 +337,11 @@ func _test_enemy_fsm() -> void:
 
 
 func _test_f17_game_manager() -> void:
-	print("F-17: GameManager, sao theo thời gian, lưu tiến trình và mở khóa màn chơi")
+	print("F-17 & F-20: GameManager 6 màn, sao theo thời gian, nâng cấp Sao (15★) và lưu tiến trình")
 	GameManager.auto_save_enabled = false
 	GameManager.reset_progress()
-	_check(GameManager != null and GameManager.STAGES.size() == 10,
-		"GameManager autoload đã đăng ký với đủ 10 màn chơi theo GDD")
+	_check(GameManager != null and GameManager.STAGES.size() == 6,
+		"GameManager autoload đã đăng ký với đủ 6 màn chơi theo GDD")
 	_check(
 		GameManager.compute_stars(1, 500.0) == 3
 		and GameManager.compute_stars(2, 67.0) == 3
@@ -358,21 +358,43 @@ func _test_f17_game_manager() -> void:
 		"Chơi lại giữ nguyên sao tốt nhất (best_stars) và mở khóa tuần tự màn kế tiếp"
 	)
 	GameManager.reset_progress()
-	GameManager.highest_unlocked_stage = 10
-	for s in range(1, 10):
-		GameManager.best_stars[s] = 2 # tổng 18★ < 19★
-	var locked_below_19 := not GameManager.is_stage_unlocked(10)
-	GameManager.best_stars[9] = 3 # tổng 19★
-	var unlocked_at_19 := GameManager.is_stage_unlocked(10)
-	_check(locked_below_19 and unlocked_at_19,
-		"Màn 10 Boss chỉ mở khi tổng sao Màn 1-9 >= 19/27")
+	GameManager.highest_unlocked_stage = 6
+	for s in range(1, 6):
+		GameManager.best_stars[s] = 2 # tổng 10★ < 11★
+	var locked_below_11 := not GameManager.is_stage_unlocked(6)
+	GameManager.best_stars[5] = 3 # tổng 11★
+	var unlocked_at_11 := GameManager.is_stage_unlocked(6)
+	_check(locked_below_11 and unlocked_at_11,
+		"Màn 06 Boss chỉ mở khi tổng sao Màn 1-5 >= 11/15")
 	GameManager.reset_progress()
 	GameManager.dev_unlock_all = true
 	var dev_ok := true
-	for sid in range(1, 11):
+	for sid in range(1, 7):
 		dev_ok = dev_ok and GameManager.is_stage_unlocked(sid)
 	_check(dev_ok,
-		"Chế độ DEV Unlock All mở khóa ngay mọi màn đã triển khai (Màn 1-10)")
+		"Chế độ DEV Unlock All mở khóa ngay mọi màn đã triển khai (Màn 01-06)")
+
+	GameManager.reset_progress()
+	GameManager.best_stars[1] = 3
+	GameManager.best_stars[2] = 3
+	var total_upgrade_cost := 0
+	for info in GameManager.UPGRADES:
+		total_upgrade_cost += int(info["cost"])
+	var buy_drum := GameManager.purchase_upgrade("extended_drum") # 2★
+	var buy_dup := GameManager.purchase_upgrade("extended_drum")
+	var buy_loader := GameManager.purchase_upgrade("fast_autoloader") # 3★ -> còn 1★
+	var buy_overbudget := GameManager.purchase_upgrade("composite_hull") # cần 2★ -> từ chối
+	var spent_before_refund := GameManager.spent_stars()
+	var avail_before_refund := GameManager.available_stars()
+	GameManager.refund_all_upgrades()
+	_check(
+		GameManager.UPGRADES.size() == 6
+		and total_upgrade_cost == 15
+		and buy_drum and not buy_dup and buy_loader and not buy_overbudget
+		and spent_before_refund == 5 and avail_before_refund == 1
+		and GameManager.available_stars() == 6 and GameManager.purchased_upgrades.is_empty(),
+		"F-20: 6 nâng cấp tổng 15★, kiểm tra đủ sao, chặn mua trùng/thiếu sao và Refund All hoàn trả đủ sao"
+	)
 
 	GameManager.save_path = "user://test_save_progress.cfg"
 	GameManager.auto_save_enabled = true
@@ -380,6 +402,8 @@ func _test_f17_game_manager() -> void:
 	GameManager.mark_intro_seen()
 	GameManager.record_stage_clear(1, 0.0)
 	GameManager.record_stage_clear(2, 62.5)
+	GameManager.purchase_upgrade("extended_drum")
+	GameManager.purchase_upgrade("composite_hull")
 	GameManager.reset_progress()
 	GameManager.load_progress()
 	var save_ok := (
@@ -387,12 +411,15 @@ func _test_f17_game_manager() -> void:
 		and GameManager.highest_unlocked_stage == 3
 		and int(GameManager.best_stars.get(2, 0)) == 3
 		and is_equal_approx(float(GameManager.best_times.get(2, 0.0)), 62.5)
+		and GameManager.has_upgrade("extended_drum")
+		and GameManager.has_upgrade("composite_hull")
+		and GameManager.available_stars() == 2
 	)
 	GameManager.clear_saved_progress()
 	GameManager.save_path = GameManager.DEFAULT_SAVE_PATH
 	GameManager.auto_save_enabled = false
 	GameManager.reset_progress()
-	_check(save_ok, "Cơ chế lưu/tải tiến trình xuống đĩa (ConfigFile) khôi phục đúng sao, thời gian và màn đã mở")
+	_check(save_ok, "Cơ chế lưu/tải tiến trình xuống đĩa (ConfigFile) khôi phục đúng sao, thời gian, nâng cấp và màn đã mở")
 
 func _physics_process(_delta: float) -> void:
 	_frame += 1
@@ -1009,7 +1036,7 @@ func _physics_process(_delta: float) -> void:
 		remove_child(_sniper_stage)
 		_sniper_stage.queue_free()
 
-		print("F-17 & Màn 03-09: MainMenu, StageSelectMenu, StageResultHUD và luồng thắng/thua")
+		print("F-17, F-20 & Màn 01-06: MainMenu, StageSelectMenu, UpgradeTree, StageResultHUD và luồng thắng/thua")
 		GameManager.reset_progress()
 		var main_menu_scene := load("res://scenes/ui/MainMenu.tscn") as PackedScene
 		var main_menu := main_menu_scene.instantiate() as MainMenu
@@ -1025,10 +1052,11 @@ func _physics_process(_delta: float) -> void:
 		var saved_ok := (
 			main_menu.continue_button.text.contains("03 CROSSFIRE TRENCHES")
 			and main_menu.new_campaign_button.visible
-			and main_menu.stars_label.text.contains("6 / 27")
+			and main_menu.stars_label.text.contains("6 / 15")
+			and main_menu.upgrades_button.text.contains("6")
 		)
 		_check(fresh_ok and saved_ok,
-			"MainMenu hiển thị đúng trạng thái New Deployment và Continue theo dữ liệu lưu trong GameManager")
+			"MainMenu hiển thị đúng trạng thái New Deployment, Continue (Màn 03/06) và tổng 15★ trong GameManager")
 		remove_child(main_menu)
 		main_menu.queue_free()
 
@@ -1038,16 +1066,90 @@ func _physics_process(_delta: float) -> void:
 		add_child(select_menu)
 		var card_count := select_menu.stage_grid.get_child_count()
 		var s1_play := select_menu.get_stage_button(1) != null and not select_menu.get_stage_button(1).disabled
-		var s9_locked := select_menu.get_stage_button(9) != null and select_menu.get_stage_button(9).disabled
+		var s5_locked := select_menu.get_stage_button(5) != null and select_menu.get_stage_button(5).disabled
 		select_menu.unlock_all_button.pressed.emit()
-		var s9_unlocked := select_menu.get_stage_button(9) != null and not select_menu.get_stage_button(9).disabled
-		var s10_unlocked := select_menu.get_stage_button(10) != null and not select_menu.get_stage_button(10).disabled
+		var s5_unlocked := select_menu.get_stage_button(5) != null and not select_menu.get_stage_button(5).disabled
+		var s6_unlocked := select_menu.get_stage_button(6) != null and not select_menu.get_stage_button(6).disabled
 		_check(
-			card_count == 10 and s1_play and s9_locked and s9_unlocked and s10_unlocked,
-			"StageSelectMenu hiển thị đủ 10 thẻ màn; nút Unlock All mở khóa ngay Màn 01-10 để playtest"
+			card_count == 6 and s1_play and s5_locked and s5_unlocked and s6_unlocked,
+			"StageSelectMenu hiển thị đủ 6 thẻ màn; nút Unlock All mở khóa ngay Màn 01-06 để playtest"
 		)
 		remove_child(select_menu)
 		select_menu.queue_free()
+
+		GameManager.reset_progress()
+		GameManager.best_stars[1] = 3
+		GameManager.best_stars[2] = 3
+		var upgrade_scene := load("res://scenes/ui/UpgradeTree.tscn") as PackedScene
+		var upgrade_tree := upgrade_scene.instantiate() as UpgradeTree
+		add_child(upgrade_tree)
+		var initial_status_ok := upgrade_tree.stars_status_label.text.contains("AVAILABLE: 6 ★")
+		upgrade_tree.get_upgrade_button("extended_drum").pressed.emit()
+		upgrade_tree.get_upgrade_button("composite_hull").pressed.emit()
+		var bought_ok := (
+			GameManager.available_stars() == 2
+			and upgrade_tree.stars_status_label.text.contains("AVAILABLE: 2 ★")
+			and upgrade_tree.get_upgrade_button("extended_drum").disabled
+		)
+		upgrade_tree.refund_button.pressed.emit()
+		var refund_ok := (
+			GameManager.available_stars() == 6
+			and upgrade_tree.refund_button.disabled
+			and not upgrade_tree.get_upgrade_button("extended_drum").disabled
+		)
+		_check(
+			initial_status_ok and bought_ok and refund_ok,
+			"UpgradeTree hiển thị đủ sao khả dụng, trừ sao khi nâng cấp và hoàn trả toàn bộ sao qua Refund All"
+		)
+		remove_child(upgrade_tree)
+		upgrade_tree.queue_free()
+
+		GameManager.reset_progress()
+		for s in range(1, 6):
+			GameManager.best_stars[s] = 3
+		for info in GameManager.UPGRADES:
+			GameManager.purchase_upgrade(String(info["id"]))
+		var upg_stage := (load("res://scenes/stages/DropzoneTrial.tscn") as PackedScene).instantiate()
+		add_child(upg_stage)
+		var upg_player := upg_stage.get_node("PlayerTank") as PlayerTank
+		var upg_hp_hud := upg_stage.get_node("HUDLayer/HealthHUD") as HealthHUD
+		var upg_ammo_hud := upg_stage.get_node("HUDLayer/AmmoHUD") as AmmoHUD
+		var upg_bomb_hud := upg_stage.get_node("HUDLayer/BombHUD") as BombHUD
+		_check(
+			is_equal_approx(upg_player.health.max_health, 7.0)
+			and upg_player.weapon.magazine_size == 5
+			and is_equal_approx(upg_player.weapon.reload_duration, 0.75)
+			and is_equal_approx(upg_player.weapon.shell_damage, 2.0)
+			and is_equal_approx(upg_player.dash.recharge_duration, 4.5)
+			and upg_player.bombs.capacity == 3,
+			"6 nâng cấp F-20 tác dụng đầy đủ lên PlayerTank (7 HP, 5 đạn, nạp 0,75 s, 2 dmg, dash 4,5 s, 3 bom)"
+		)
+		var visible_pips := 0
+		for pip in upg_hp_hud.pips_container.get_children():
+			if (pip as Control).visible:
+				visible_pips += 1
+		var visible_shells := 0
+		for sh in upg_ammo_hud.get_node("Shells").get_children():
+			if (sh as Control).visible:
+				visible_shells += 1
+		var visible_bombs := 0
+		for bm in upg_bomb_hud.get_node("Bombs").get_children():
+			if (bm as Control).visible:
+				visible_bombs += 1
+		upg_player.weapon.try_fire(upg_player.turret.muzzle_position(), Vector2.RIGHT)
+		var upg_shell := ObjectPoolManager.active_projectiles.back() as Projectile if not ObjectPoolManager.active_projectiles.is_empty() else null
+		_check(
+			upg_hp_hud.value_label.text == "7 / 7 HP"
+			and visible_pips == 7
+			and visible_shells == 5
+			and visible_bombs == 3
+			and upg_shell != null and is_equal_approx(upg_shell.damage, 2.0),
+			"HUD Health/Ammo/Bomb tự mở rộng 7 HP / 5 đạn / 3 bom và pháo Bigger Shells gây 2 HP sát thương"
+		)
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			ObjectPoolManager.release(shell)
+		remove_child(upg_stage)
+		upg_stage.queue_free()
 		GameManager.reset_progress()
 
 		var s3 := (load("res://scenes/stages/CrossfireTrenches.tscn") as PackedScene).instantiate()
@@ -1066,85 +1168,37 @@ func _physics_process(_delta: float) -> void:
 		var s4_nav := s4.get_node("ArenaNavigation") as ArenaNavigation
 		var s4_dir := s4.get_node("WaveDirector") as WaveDirector
 		var s4_bw_count := s4.get_node("BreakWalls").get_child_count()
+		var s4_has_sniper_w3 := false
+		for entry in s4_dir.waves[2]:
+			if entry.get("scene") == CombatStageBase.SNIPER_SCENE:
+				s4_has_sniper_w3 = true
 		_check(
-			s4_dir.waves.size() == 3 and s4_bw_count == 15 and s4_nav.is_cell_solid(Vector2i(15, 9)),
-			"BreachAndClear (Màn 04) nạp đúng 3 wave và 15 ô BreakWall chữ thập"
+			s4_dir.waves.size() == 3 and s4_bw_count == 15 and s4_nav.is_cell_solid(Vector2i(15, 9)) and s4_has_sniper_w3,
+			"BreachAndClear (Màn 04) nạp đúng 3 wave (Wave 3 có Sniper Strider) và 15 ô BreakWall chữ thập"
 		)
 		remove_child(s4)
 		s4.queue_free()
 
-		var s5 := (load("res://scenes/stages/LaserSights.tscn") as PackedScene).instantiate()
+		var s5 := (load("res://scenes/stages/FortressPerimeter.tscn") as PackedScene).instantiate()
 		add_child(s5)
 		var s5_nav := s5.get_node("ArenaNavigation") as ArenaNavigation
 		var s5_dir := s5.get_node("WaveDirector") as WaveDirector
 		var s5_result := s5.get_node("HUDLayer/StageResultHUD") as StageResultHUD
-		var has_sniper_w1 := false
-		for enemy in s5_dir.alive_enemies:
-			if enemy is SniperStrider:
-				has_sniper_w1 = true
+		var s5_total_enemies := 0
+		for w in s5_dir.waves:
+			s5_total_enemies += w.size()
 		_check(
-			s5_dir.waves.size() == 2 and has_sniper_w1 and s5_nav.is_cell_solid(Vector2i(9, 6)),
-			"LaserSights (Màn 05) nạp đúng 2 wave có Sniper Strider ở Wave 1 và đồng bộ boongke vào A*"
+			s5_dir.waves.size() == 3 and s5_total_enemies == 15 and s5.get_node("BreakWalls").get_child_count() == 6 and s5_nav.is_cell_solid(Vector2i(18, 9)),
+			"FortressPerimeter (Màn 05) nạp đúng 3 wave (15 kẻ địch), 6 ô BreakWall và đồng bộ pháo đài vào A*"
 		)
-		s5_dir.elapsed_time = 50.0
+		s5_dir.elapsed_time = 90.0
 		s5_dir.all_waves_completed.emit()
 		_check(
 			s5_result.result_panel.visible and s5_result.next_button.visible,
-			"StageResultHUD trên Màn 05 (LaserSights) hiện Next Stage để đi tiếp Màn 06"
+			"StageResultHUD trên Màn 05 (FortressPerimeter) hiện Next Stage để tiến vào Boss Màn 06"
 		)
 		remove_child(s5)
 		s5.queue_free()
-
-		var s6 := (load("res://scenes/stages/TheScrapMaze.tscn") as PackedScene).instantiate()
-		add_child(s6)
-		var s6_nav := s6.get_node("ArenaNavigation") as ArenaNavigation
-		var s6_dir := s6.get_node("WaveDirector") as WaveDirector
-		_check(
-			s6_dir.waves.size() == 3 and s6.get_node("BreakWalls").get_child_count() == 12 and s6_nav.is_cell_solid(Vector2i(9, 5)),
-			"TheScrapMaze (Màn 06) nạp đúng 3 wave, 12 ô BreakWall và đồng bộ mê cung vào A*"
-		)
-		remove_child(s6)
-		s6.queue_free()
-
-		var s7 := (load("res://scenes/stages/KillzoneCourtyard.tscn") as PackedScene).instantiate()
-		add_child(s7)
-		var s7_nav := s7.get_node("ArenaNavigation") as ArenaNavigation
-		var s7_dir := s7.get_node("WaveDirector") as WaveDirector
-		_check(
-			s7_dir.waves.size() == 3 and s7_nav.is_cell_solid(Vector2i(7, 4)),
-			"KillzoneCourtyard (Màn 07) nạp đúng 3 wave và đồng bộ 4 lô cốt góc vào A*"
-		)
-		remove_child(s7)
-		s7.queue_free()
-
-		var s8 := (load("res://scenes/stages/VanguardSiege.tscn") as PackedScene).instantiate()
-		add_child(s8)
-		var s8_nav := s8.get_node("ArenaNavigation") as ArenaNavigation
-		var s8_dir := s8.get_node("WaveDirector") as WaveDirector
-		_check(
-			s8_dir.waves.size() == 3 and s8_nav.is_cell_solid(Vector2i(16, 5)),
-			"VanguardSiege (Màn 08) nạp đúng 3 wave và đồng bộ hai lan can ngang vào A*"
-		)
-		remove_child(s8)
-		s8.queue_free()
-
-		var s9 := (load("res://scenes/stages/FortressPerimeter.tscn") as PackedScene).instantiate()
-		add_child(s9)
-		var s9_nav := s9.get_node("ArenaNavigation") as ArenaNavigation
-		var s9_dir := s9.get_node("WaveDirector") as WaveDirector
-		var s9_result := s9.get_node("HUDLayer/StageResultHUD") as StageResultHUD
-		_check(
-			s9_dir.waves.size() == 3 and s9.get_node("BreakWalls").get_child_count() == 6 and s9_nav.is_cell_solid(Vector2i(18, 9)),
-			"FortressPerimeter (Màn 09) nạp đúng 3 wave, 6 ô BreakWall và đồng bộ pháo đài vào A*"
-		)
-		s9_dir.elapsed_time = 90.0
-		s9_dir.all_waves_completed.emit()
-		_check(
-			s9_result.result_panel.visible and s9_result.next_button.visible,
-			"StageResultHUD trên Màn 09 (FortressPerimeter) hiện Next Stage để tiến vào Boss Màn 10"
-		)
-		remove_child(s9)
-		s9.queue_free()
 
 		GameManager.reset_progress()
 		var s2_win := (load("res://scenes/stages/DropzoneTrial.tscn") as PackedScene).instantiate()

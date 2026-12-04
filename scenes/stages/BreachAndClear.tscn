@@ -226,6 +226,7 @@ position = Vector2(120, 270)
 layer = 10
 
 [node name="HealthHUD" parent="HUDLayer" instance=ExtResource("3_health_hud")]
+player_path = NodePath("../../PlayerTank")
 
 [node name="DashStaminaHUD" parent="HUDLayer" instance=ExtResource("4_dash_hud")]
 player_path = NodePath("../../PlayerTank")

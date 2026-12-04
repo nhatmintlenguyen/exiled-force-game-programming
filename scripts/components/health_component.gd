@@ -13,6 +13,12 @@ func _ready() -> void:
 	current_health = max_health
 
 
+func set_max_health(new_max: float) -> void:
+	max_health = maxf(1.0, new_max)
+	current_health = max_health
+	health_changed.emit(current_health, max_health)
+
+
 func take_damage(amount: float) -> bool:
 	if amount <= 0.0 or current_health <= 0.0:
 		return false

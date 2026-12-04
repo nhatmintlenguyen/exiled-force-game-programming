@@ -24,6 +24,7 @@ var hp_current: float = Constants.PLAYER_MAX_HEALTH
 var hp_max: float = Constants.PLAYER_MAX_HEALTH
 var stamina_ratio: float = 1.0
 var ammo_current: int = Constants.MAGAZINE_SIZE
+var ammo_max: int = Constants.MAGAZINE_SIZE
 var is_reloading: bool = false
 var reload_progress: float = 0.0
 var ready_flash_timer: float = 0.0
@@ -63,6 +64,7 @@ func _sync_initial_state_from_parent() -> void:
 	var weapon_comp := tank.weapon if tank.weapon != null else tank.get_node_or_null("WeaponController") as WeaponController
 	if weapon_comp != null and weapon_comp.is_node_ready():
 		ammo_current = weapon_comp.ammo_count()
+		ammo_max = maxi(1, weapon_comp.magazine_size)
 		is_reloading = weapon_comp.is_reloading()
 		reload_progress = weapon_comp.reload_progress() if is_reloading else 0.0
 
@@ -89,8 +91,10 @@ func _on_player_stamina_changed(ratio: float) -> void:
 	queue_redraw()
 
 
-func _on_player_ammo_changed(current: int, _max_capacity: int) -> void:
+func _on_player_ammo_changed(current: int, max_capacity: int) -> void:
 	ammo_current = current
+	if max_capacity > 0:
+		ammo_max = max_capacity
 	queue_redraw()
 
 
@@ -173,10 +177,11 @@ func _draw_tactical_crosshair() -> void:
 		var dir := Vector2.from_angle(i * PI * 0.5)
 		draw_line(aim + dir * CROSSHAIR_INNER_RADIUS, aim + dir * CROSSHAIR_OUTER_RADIUS, line_color, 1.2, true)
 
-	# 4 chấm báo đạn ở 4 góc xung quanh hồng tâm.
+	# Các chấm báo đạn quanh hồng tâm (tự thích ứng 4 hoặc 5 viên khi nâng cấp Extended Drum).
 	var empty_dot_color := Color(0.149, 0.208, 0.29, 0.25)
-	for i in range(4):
-		var angle := deg_to_rad(45.0 + i * 90.0)
+	var pip_total := maxi(1, ammo_max)
+	for i in range(pip_total):
+		var angle := deg_to_rad(45.0) + float(i) * (TAU / float(pip_total))
 		var dot_pos := aim + Vector2.from_angle(angle) * CROSSHAIR_AMMO_RADIUS
 		var dot_color := Constants.COLOR_PLAYER_BULLET if i < ammo_current else empty_dot_color
 		draw_circle(dot_pos, CROSSHAIR_AMMO_DOT_RADIUS, dot_color)

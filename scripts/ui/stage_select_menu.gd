@@ -12,6 +12,7 @@ const STYLE_COLOR_STAR := Color("E5A00D")
 const STYLE_COLOR_MUTED := Color("60748C")
 
 @onready var total_stars_label: Label = $HeaderPanel/TotalStarsLabel
+@onready var upgrades_button: Button = $HeaderPanel/UpgradesButton
 @onready var unlock_all_button: Button = $HeaderPanel/UnlockAllButton
 @onready var reset_save_button: Button = $HeaderPanel/ResetSaveButton
 @onready var story_button: Button = $HeaderPanel/StoryButton
@@ -22,6 +23,7 @@ var _card_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	upgrades_button.pressed.connect(func(): GameManager.go_to_upgrade_tree())
 	unlock_all_button.pressed.connect(_on_unlock_all_pressed)
 	reset_save_button.pressed.connect(_on_reset_save_pressed)
 	story_button.pressed.connect(_on_story_pressed)
@@ -31,10 +33,12 @@ func _ready() -> void:
 
 func refresh() -> void:
 	var total_stars := GameManager.total_campaign_stars()
-	total_stars_label.text = "STARS: %d / 27  (BOSS ≥ %d★)" % [
-		total_stars, GameManager.BOSS_REQUIRED_STARS
+	var avail_stars := GameManager.available_stars()
+	total_stars_label.text = "%d/15★ (BOSS≥%d★) • %d★ FREE" % [
+		total_stars, GameManager.BOSS_REQUIRED_STARS, avail_stars
 	]
-	unlock_all_button.text = "DEV: ALL OPEN" if GameManager.dev_unlock_all else "UNLOCK ALL"
+	upgrades_button.text = "UPGRADES (%d★)" % avail_stars if avail_stars > 0 else "UPGRADES"
+	unlock_all_button.text = "ALL OPEN" if GameManager.dev_unlock_all else "UNLOCK ALL"
 
 	for child in stage_grid.get_children():
 		stage_grid.remove_child(child)
@@ -56,28 +60,28 @@ func _build_stage_card(info: Dictionary) -> Panel:
 	var thresholds := GameManager.star_thresholds(par)
 
 	var card := Panel.new()
-	card.custom_minimum_size = Vector2(303, 54)
+	card.custom_minimum_size = Vector2(302, 86)
 	card.add_theme_stylebox_override("panel", _make_card_style(unlocked and implemented))
 
 	var title := Label.new()
-	title.position = Vector2(10, 5)
-	title.size = Vector2(195, 16)
+	title.position = Vector2(12, 8)
+	title.size = Vector2(204, 20)
 	title.text = "%02d · %s" % [stage_id, String(info["name"]).to_upper()]
 	title.add_theme_color_override("font_color", STYLE_COLOR_BORDER if unlocked else STYLE_COLOR_MUTED)
-	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_font_size_override("font_size", 11)
 	card.add_child(title)
 
 	var detail := Label.new()
-	detail.position = Vector2(10, 22)
-	detail.size = Vector2(215, 14)
+	detail.position = Vector2(12, 32)
+	detail.size = Vector2(210, 16)
 	detail.text = String(info["summary"])
 	detail.add_theme_color_override("font_color", STYLE_COLOR_MUTED)
-	detail.add_theme_font_size_override("font_size", 8)
+	detail.add_theme_font_size_override("font_size", 9)
 	card.add_child(detail)
 
 	var par_label := Label.new()
-	par_label.position = Vector2(10, 36)
-	par_label.size = Vector2(215, 13)
+	par_label.position = Vector2(12, 54)
+	par_label.size = Vector2(210, 16)
 	if untimed:
 		par_label.text = "UNTIMED • 3★ ON CLEAR"
 	elif GameManager.best_times.has(stage_id):
@@ -85,25 +89,25 @@ func _build_stage_card(info: Dictionary) -> Panel:
 	else:
 		par_label.text = "3★ ≤ %ds  |  2★ ≤ %ds" % [thresholds.x, thresholds.y]
 	par_label.add_theme_color_override("font_color", STYLE_COLOR_ACCENT if unlocked else STYLE_COLOR_MUTED)
-	par_label.add_theme_font_size_override("font_size", 8)
+	par_label.add_theme_font_size_override("font_size", 9)
 	card.add_child(par_label)
 
 	var stars_label := Label.new()
-	stars_label.position = Vector2(216, 5)
-	stars_label.size = Vector2(77, 16)
+	stars_label.position = Vector2(218, 8)
+	stars_label.size = Vector2(72, 20)
 	stars_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stars_label.text = _format_stars(best)
 	stars_label.add_theme_color_override(
 		"font_color", STYLE_COLOR_STAR if best > 0 else STYLE_COLOR_MUTED
 	)
-	stars_label.add_theme_font_size_override("font_size", 11)
+	stars_label.add_theme_font_size_override("font_size", 13)
 	card.add_child(stars_label)
 
 	var btn := Button.new()
-	btn.position = Vector2(225, 25)
-	btn.size = Vector2(68, 22)
+	btn.position = Vector2(218, 48)
+	btn.size = Vector2(72, 26)
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 9)
+	btn.add_theme_font_size_override("font_size", 10)
 	if not implemented:
 		btn.text = "SOON"
 		btn.disabled = true

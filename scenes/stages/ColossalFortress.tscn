@@ -149,6 +149,7 @@ position = Vector2(320, 300)
 layer = 10
 
 [node name="HealthHUD" parent="HUDLayer" instance=ExtResource("3_health_hud")]
+player_path = NodePath("../../PlayerTank")
 
 [node name="DashStaminaHUD" parent="HUDLayer" instance=ExtResource("4_dash_hud")]
 player_path = NodePath("../../PlayerTank")
@@ -204,7 +205,7 @@ show_percentage = false
 [node name="WaveBannerHUD" parent="HUDLayer" instance=ExtResource("7_wave_banner")]
 
 [node name="StageResultHUD" parent="HUDLayer" instance=ExtResource("10_stage_result")]
-stage_id = 10
+stage_id = 6
 wave_director_path = NodePath("../../WaveDirector")
 player_path = NodePath("../../PlayerTank")
 

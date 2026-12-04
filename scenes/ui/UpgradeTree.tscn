@@ -1,0 +1,174 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/upgrade_tree.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/themes/onboarding_theme.tres" id="2_theme"]
+[ext_resource type="FontFile" path="res://assets/fonts/UbuntuSansMono-Variable.ttf" id="3_mono"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_header"]
+bg_color = Color(0.918, 0.941, 0.957, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.149, 0.208, 0.29, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_branch"]
+bg_color = Color(0.918, 0.941, 0.957, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.149, 0.208, 0.29, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="UpgradeTree" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.957, 0.937, 0.89, 1)
+
+[node name="HeaderPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 628.0
+offset_bottom = 44.0
+theme_override_styles/panel = SubResource("StyleBox_header")
+
+[node name="TitleLabel" type="Label" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 148.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
+theme_override_font_sizes/font_size = 13
+text = "UPGRADE PATH"
+
+[node name="SubtitleLabel" type="Label" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 21.0
+offset_right = 148.0
+offset_bottom = 33.0
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 8
+text = "M-4 SCRAPPER REFIT"
+
+[node name="StarsStatusLabel" type="Label" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 9.0
+offset_right = 376.0
+offset_bottom = 27.0
+theme_override_colors/font_color = Color(0.706, 0.439, 0.063, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 9
+text = "AVAILABLE: 0 ★  (EARNED: 0 / 15 ★)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RefundButton" type="Button" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 380.0
+offset_top = 7.0
+offset_right = 458.0
+offset_bottom = 29.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "REFUND ALL"
+
+[node name="StagesButton" type="Button" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 464.0
+offset_top = 7.0
+offset_right = 556.0
+offset_bottom = 29.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "CHOOSE STAGE"
+
+[node name="MenuButton" type="Button" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 562.0
+offset_top = 7.0
+offset_right = 608.0
+offset_bottom = 29.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "MENU"
+
+[node name="FirepowerColumn" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 52.0
+offset_right = 316.0
+offset_bottom = 348.0
+theme_override_styles/panel = SubResource("StyleBox_branch")
+
+[node name="BranchTitle" type="Label" parent="FirepowerColumn"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = 294.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 10
+text = "FIREPOWER  •  8 ★ TOTAL"
+
+[node name="UpgradeList" type="VBoxContainer" parent="FirepowerColumn"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 28.0
+offset_right = 301.0
+offset_bottom = 290.0
+theme_override_constants/separation = 8
+
+[node name="SurvivabilityColumn" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 324.0
+offset_top = 52.0
+offset_right = 628.0
+offset_bottom = 348.0
+theme_override_styles/panel = SubResource("StyleBox_branch")
+
+[node name="BranchTitle" type="Label" parent="SurvivabilityColumn"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = 294.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.18, 0.627, 0.263, 1)
+theme_override_fonts/font = ExtResource("3_mono")
+theme_override_font_sizes/font_size = 10
+text = "SURVIVABILITY  •  7 ★ TOTAL"
+
+[node name="UpgradeList" type="VBoxContainer" parent="SurvivabilityColumn"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 28.0
+offset_right = 301.0
+offset_bottom = 290.0
+theme_override_constants/separation = 8

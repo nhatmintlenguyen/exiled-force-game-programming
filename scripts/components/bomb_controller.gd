@@ -16,6 +16,12 @@ func _ready() -> void:
 	EventBus.player_bombs_changed.emit(_remaining, capacity)
 
 
+func set_capacity(new_capacity: int) -> void:
+	capacity = maxi(0, new_capacity)
+	_remaining = capacity
+	EventBus.player_bombs_changed.emit(_remaining, capacity)
+
+
 func can_deploy() -> bool:
 	return _remaining > 0
 

@@ -10,6 +10,7 @@ signal reload_completed
 @export var fire_interval: float = Constants.FIRE_INTERVAL
 @export var magazine_size: int = Constants.MAGAZINE_SIZE
 @export var reload_duration: float = Constants.RELOAD_DURATION
+@export var shell_damage: float = 1.0
 
 var _cooldown: float = 0.0
 var _ammo: int = 0
@@ -17,6 +18,15 @@ var _reload_remaining: float = 0.0
 
 func _ready() -> void:
 	_ammo = magazine_size
+	EventBus.player_ammo_changed.emit(_ammo, magazine_size)
+
+
+func set_upgrade_stats(new_mag: int, new_reload: float, new_damage: float) -> void:
+	magazine_size = maxi(1, new_mag)
+	reload_duration = maxf(0.1, new_reload)
+	shell_damage = maxf(0.5, new_damage)
+	_ammo = magazine_size
+	_reload_remaining = 0.0
 	EventBus.player_ammo_changed.emit(_ammo, magazine_size)
 
 func _physics_process(delta: float) -> void:
@@ -39,7 +49,7 @@ func try_fire(muzzle_pos: Vector2, direction: Vector2) -> bool:
 	if not can_fire():
 		return false
 	var projectile := ObjectPoolManager.spawn_projectile(
-		muzzle_pos, direction.normalized(), shell_speed, true
+		muzzle_pos, direction.normalized(), shell_speed, true, shell_damage
 	)
 	_ammo -= 1
 	_cooldown = fire_interval

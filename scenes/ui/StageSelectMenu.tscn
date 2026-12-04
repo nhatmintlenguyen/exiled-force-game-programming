@@ -47,41 +47,51 @@ theme_override_styles/panel = SubResource("StyleBox_header")
 layout_mode = 0
 offset_left = 10.0
 offset_top = 4.0
-offset_right = 142.0
+offset_right = 114.0
 offset_bottom = 22.0
 theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "CHOOSE STAGE"
 
 [node name="SubtitleLabel" type="Label" parent="HeaderPanel"]
 layout_mode = 0
 offset_left = 10.0
 offset_top = 21.0
-offset_right = 142.0
+offset_right = 114.0
 offset_bottom = 33.0
 theme_override_colors/font_color = Color(0.114, 0.373, 0.878, 1)
 theme_override_fonts/font = ExtResource("3_mono")
 theme_override_font_sizes/font_size = 8
-text = "SECTOR ZERO CAMPAIGN"
+text = "6-STAGE CAMPAIGN"
 
 [node name="TotalStarsLabel" type="Label" parent="HeaderPanel"]
 layout_mode = 0
-offset_left = 142.0
+offset_left = 116.0
 offset_top = 9.0
-offset_right = 332.0
+offset_right = 294.0
 offset_bottom = 27.0
 theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
 theme_override_fonts/font = ExtResource("3_mono")
-theme_override_font_sizes/font_size = 9
-text = "STARS: 0 / 27  (BOSS ≥ 19★)"
+theme_override_font_sizes/font_size = 8
+text = "0/15★ (BOSS≥11★) • 0★ FREE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="UpgradesButton" type="Button" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 296.0
+offset_top = 7.0
+offset_right = 382.0
+offset_bottom = 29.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "UPGRADES"
+
 [node name="UnlockAllButton" type="Button" parent="HeaderPanel"]
 layout_mode = 0
-offset_left = 336.0
+offset_left = 386.0
 offset_top = 7.0
-offset_right = 422.0
+offset_right = 456.0
 offset_bottom = 29.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
@@ -89,19 +99,19 @@ text = "UNLOCK ALL"
 
 [node name="ResetSaveButton" type="Button" parent="HeaderPanel"]
 layout_mode = 0
-offset_left = 428.0
+offset_left = 460.0
 offset_top = 7.0
-offset_right = 506.0
+offset_right = 514.0
 offset_bottom = 29.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
-text = "RESET SAVE"
+text = "RESET"
 
 [node name="StoryButton" type="Button" parent="HeaderPanel"]
 layout_mode = 0
-offset_left = 512.0
+offset_left = 518.0
 offset_top = 7.0
-offset_right = 560.0
+offset_right = 562.0
 offset_bottom = 29.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 8
@@ -120,9 +130,9 @@ text = "MENU"
 [node name="StageGrid" type="GridContainer" parent="."]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 52.0
+offset_top = 58.0
 offset_right = 628.0
-offset_bottom = 348.0
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 6
+offset_bottom = 346.0
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
 columns = 2

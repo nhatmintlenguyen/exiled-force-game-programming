@@ -116,42 +116,49 @@ text = "CAMPAIGN STARS: 0 / 27 ★"
 [node name="ButtonColumn" type="VBoxContainer" parent="CardPanel"]
 layout_mode = 0
 offset_left = 278.0
-offset_top = 24.0
+offset_top = 18.0
 offset_right = 516.0
-offset_bottom = 234.0
-theme_override_constants/separation = 8
+offset_bottom = 242.0
+theme_override_constants/separation = 6
 
 [node name="ContinueButton" type="Button" parent="CardPanel/ButtonColumn"]
-custom_minimum_size = Vector2(238, 34)
+custom_minimum_size = Vector2(238, 32)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "START CAMPAIGN"
 
 [node name="ChooseStageButton" type="Button" parent="CardPanel/ButtonColumn"]
-custom_minimum_size = Vector2(238, 32)
+custom_minimum_size = Vector2(238, 30)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 11
 text = "CHOOSE STAGE"
 
+[node name="UpgradesButton" type="Button" parent="CardPanel/ButtonColumn"]
+custom_minimum_size = Vector2(238, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "UPGRADES"
+
 [node name="NewCampaignButton" type="Button" parent="CardPanel/ButtonColumn"]
 visible = false
-custom_minimum_size = Vector2(238, 30)
+custom_minimum_size = Vector2(238, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 10
 text = "NEW CAMPAIGN (RESET)"
 
 [node name="SandboxButton" type="Button" parent="CardPanel/ButtonColumn"]
-custom_minimum_size = Vector2(238, 30)
+custom_minimum_size = Vector2(238, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 10
 text = "TEST ARENA (SANDBOX)"
 
 [node name="QuitButton" type="Button" parent="CardPanel/ButtonColumn"]
-custom_minimum_size = Vector2(238, 28)
+custom_minimum_size = Vector2(238, 26)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 10

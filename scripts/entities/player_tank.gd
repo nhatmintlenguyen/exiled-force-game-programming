@@ -21,7 +21,24 @@ var _hit_flash_timer: float = 0.0
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	add_to_group("tactical_actors")
-	EventBus.player_health_changed.emit(health.current_health, health.max_health)
+	apply_campaign_upgrades()
+
+
+func apply_campaign_upgrades() -> void:
+	var mods := GameManager.get_player_modifiers() if GameManager != null else {}
+	if health != null:
+		health.set_max_health(float(mods.get("max_health", Constants.PLAYER_MAX_HEALTH)))
+		EventBus.player_health_changed.emit(health.current_health, health.max_health)
+	if weapon != null:
+		weapon.set_upgrade_stats(
+			int(mods.get("magazine_size", Constants.MAGAZINE_SIZE)),
+			float(mods.get("reload_duration", Constants.RELOAD_DURATION)),
+			float(mods.get("shell_damage", 1.0))
+		)
+	if dash != null:
+		dash.recharge_duration = float(mods.get("dash_recharge", Constants.DASH_RECHARGE))
+	if bombs != null:
+		bombs.set_capacity(int(mods.get("bomb_capacity", Constants.BOMB_COUNT)))
 
 func _process(delta: float) -> void:
 	if _hit_flash_timer > 0.0:

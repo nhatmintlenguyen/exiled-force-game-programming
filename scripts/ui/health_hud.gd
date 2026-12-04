@@ -65,6 +65,8 @@ func _process(delta: float) -> void:
 
 
 func _on_health_changed(current: float, max_health: float) -> void:
+	var pip_count := maxi(1, int(ceil(max_health)))
+	_ensure_pip_count(pip_count)
 	var ratio := clampf(current / max_health, 0.0, 1.0) if max_health > 0.0 else 0.0
 	var tier_color := _color_for_health(current)
 
@@ -95,6 +97,35 @@ func _on_health_changed(current: float, max_health: float) -> void:
 		low_hp_border.visible = _is_danger_one_hp
 		if _is_danger_one_hp:
 			low_hp_border.border_color = Color(0.898, 0.09, 0.247, 0.8)
+
+
+func _ensure_pip_count(target_count: int) -> void:
+	if pips_container == null:
+		return
+	var children := pips_container.get_children()
+	while children.size() < target_count:
+		var pip := Panel.new()
+		pip.name = "Pip%d" % children.size()
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pip_style := StyleBoxFlat.new()
+		pip_style.border_color = HudStyle.COLOR_BORDER
+		pip_style.set_border_width_all(1)
+		pip_style.set_corner_radius_all(1)
+		pip.add_theme_stylebox_override("panel", pip_style)
+		pips_container.add_child(pip)
+		_pip_styles.append(pip_style)
+		children.append(pip)
+	var gap := 2.0
+	var pip_w := (100.0 - gap * float(maxi(0, target_count - 1))) / float(maxi(1, target_count))
+	for i in children.size():
+		var pip := children[i] as Control
+		if pip == null:
+			continue
+		pip.visible = i < target_count
+		pip.offset_left = 3.0 + float(i) * (pip_w + gap)
+		pip.offset_right = pip.offset_left + pip_w
+		pip.offset_top = 2.0
+		pip.offset_bottom = 14.0
 
 
 func _color_for_health(current: float) -> Color:
