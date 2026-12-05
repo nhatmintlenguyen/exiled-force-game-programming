@@ -139,7 +139,7 @@ func disconnect_session(notice: String = "") -> void:
 func set_lobby_stage(stage_id: int) -> void:
 	if role != Role.HOST and role != Role.SOLO:
 		return
-	selected_stage_id = clampi(stage_id, 2, GameManager.STAGES.size())
+	selected_stage_id = clampi(stage_id, GameManager.FIRST_COOP_STAGE_ID, GameManager.STAGES.size())
 	if role == Role.HOST and client_peer_id > 0:
 		sync_lobby_stage.rpc_id(client_peer_id, selected_stage_id)
 	lobby_updated.emit()

@@ -11,6 +11,7 @@ const STORY_INTRO_SCENE := "res://scenes/ui/StoryIntro.tscn"
 const TEST_ARENA_SCENE := "res://scenes/stages/TestArena.tscn"
 const DEFAULT_SAVE_PATH := "user://save_progress.cfg"
 const BOSS_REQUIRED_STARS := 11
+const FIRST_COOP_STAGE_ID := 2
 
 const STAGES: Array[Dictionary] = [
 	{
@@ -115,6 +116,7 @@ var best_stars: Dictionary = {}
 var best_times: Dictionary = {}
 var purchased_upgrades: Array[String] = []
 var highest_unlocked_stage: int = 1
+var highest_coop_stage_cleared: int = 0
 var current_stage_id: int = 0
 var has_seen_intro: bool = false
 var dev_unlock_all: bool = false
@@ -164,7 +166,7 @@ func compute_stars(stage_id: int, elapsed_seconds: float) -> int:
 	return 1
 
 
-func record_stage_clear(stage_id: int, elapsed_seconds: float) -> Dictionary:
+func record_stage_clear(stage_id: int, elapsed_seconds: float, is_coop: bool = false) -> Dictionary:
 	var earned := compute_stars(stage_id, elapsed_seconds)
 	var prev_best := int(best_stars.get(stage_id, 0))
 	var is_new_best := earned > prev_best
@@ -174,6 +176,8 @@ func record_stage_clear(stage_id: int, elapsed_seconds: float) -> Dictionary:
 		best_times[stage_id] = elapsed_seconds
 	if stage_id >= highest_unlocked_stage and stage_id < STAGES.size():
 		highest_unlocked_stage = stage_id + 1
+	if is_coop and stage_id >= FIRST_COOP_STAGE_ID and is_stage_implemented(stage_id):
+		highest_coop_stage_cleared = maxi(highest_coop_stage_cleared, stage_id)
 	if auto_save_enabled:
 		save_progress()
 	return {
@@ -266,10 +270,15 @@ func continue_stage_id() -> int:
 	return target
 
 
+func coop_continue_stage_id() -> int:
+	return clampi(highest_coop_stage_cleared + 1, FIRST_COOP_STAGE_ID, STAGES.size())
+
+
 func save_progress() -> int:
 	var cfg := ConfigFile.new()
 	cfg.set_value("campaign", "highest_unlocked_stage", highest_unlocked_stage)
 	cfg.set_value("campaign", "has_seen_intro", has_seen_intro)
+	cfg.set_value("coop", "highest_stage_cleared", highest_coop_stage_cleared)
 	cfg.set_value("upgrades", "purchased", purchased_upgrades)
 	for stage_id in best_stars.keys():
 		cfg.set_value("stars", str(stage_id), int(best_stars[stage_id]))
@@ -283,6 +292,7 @@ func load_progress() -> void:
 	best_times.clear()
 	purchased_upgrades.clear()
 	highest_unlocked_stage = 1
+	highest_coop_stage_cleared = 0
 	has_seen_intro = false
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
@@ -292,6 +302,7 @@ func load_progress() -> void:
 		1,
 		STAGES.size()
 	)
+	highest_coop_stage_cleared = clampi(int(cfg.get_value("coop", "highest_stage_cleared", 0)), 0, STAGES.size())
 	has_seen_intro = bool(cfg.get_value("campaign", "has_seen_intro", false))
 	if cfg.has_section("stars"):
 		for key in cfg.get_section_keys("stars"):
@@ -316,6 +327,7 @@ func reset_progress() -> void:
 	best_times.clear()
 	purchased_upgrades.clear()
 	highest_unlocked_stage = 1
+	highest_coop_stage_cleared = 0
 	current_stage_id = 0
 	has_seen_intro = false
 	dev_unlock_all = false

@@ -30,6 +30,8 @@ func _ready() -> void:
 	deploy_btn.pressed.connect(_on_deploy_pressed)
 	disconnect_btn.pressed.connect(_on_disconnect_pressed)
 	back_btn.pressed.connect(_on_back_pressed)
+	if not NetworkManager.is_coop():
+		NetworkManager.set_lobby_stage(GameManager.coop_continue_stage_id())
 	NetworkManager.lobby_updated.connect(refresh)
 	refresh()
 

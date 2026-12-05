@@ -128,7 +128,8 @@ func _show_victory_panel(elapsed: float) -> void:
 	_freeze_combat()
 	if AudioManager != null:
 		AudioManager.play_sfx("stage_clear")
-	var record := GameManager.record_stage_clear(stage_id, elapsed)
+	var is_coop := NetworkManager != null and NetworkManager.is_coop()
+	var record := GameManager.record_stage_clear(stage_id, elapsed, is_coop)
 	var earned := int(record["stars"])
 	var best := int(record["best_stars"])
 	var info := GameManager.get_stage_info(stage_id)
@@ -282,6 +283,8 @@ func _on_stages_pressed() -> void:
 		AudioManager.play_sfx("ui_click")
 	if NetworkManager != null and NetworkManager.is_coop():
 		if NetworkManager.is_host():
+			if current_outcome == Outcome.VICTORY:
+				NetworkManager.set_lobby_stage(GameManager.coop_continue_stage_id())
 			NetworkManager.return_to_lobby()
 		else:
 			NetworkManager.disconnect_session()
