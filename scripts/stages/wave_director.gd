@@ -34,6 +34,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _timer_running and not is_stage_completed and not is_stage_failed:
 		elapsed_time += delta
+	if NetworkManager != null and NetworkManager.is_client():
+		return
 	if is_stage_failed or is_stage_completed:
 		return
 	if is_intermission:
@@ -45,6 +47,14 @@ func _physics_process(delta: float) -> void:
 
 
 func start() -> void:
+	if NetworkManager != null and NetworkManager.is_client():
+		current_wave_index = 0
+		is_intermission = false
+		is_stage_completed = false
+		is_stage_failed = false
+		elapsed_time = 0.0
+		_timer_running = true
+		return
 	if waves.is_empty():
 		return
 	current_wave_index = 0
@@ -54,6 +64,31 @@ func start() -> void:
 	elapsed_time = 0.0
 	_timer_running = true
 	spawn_wave(current_wave_index)
+
+
+func apply_remote_wave_state(wave_index: int, total_waves: int, elapsed: float, status: String) -> void:
+	elapsed_time = elapsed
+	if status == "start" and wave_index != current_wave_index:
+		current_wave_index = wave_index
+		wave_started.emit(wave_index, total_waves)
+		EventBus.wave_started.emit(wave_index, total_waves)
+		if wave_banner != null:
+			wave_banner.show_wave_start(wave_index + 1, total_waves)
+	elif status == "intermission":
+		is_intermission = true
+		wave_cleared.emit(wave_index)
+		if wave_banner != null:
+			wave_banner.show_intermission(wave_index + 1, wave_index + 2, WAVE_INTERVAL)
+	elif status == "clear":
+		is_stage_completed = true
+		_timer_running = false
+		if wave_banner != null:
+			wave_banner.show_stage_clear()
+	elif current_wave_index != wave_index and wave_index >= 0:
+		current_wave_index = wave_index
+		wave_started.emit(wave_index, total_waves)
+		if wave_banner != null:
+			wave_banner.show_wave_start(wave_index + 1, total_waves)
 
 
 func mark_stage_failed() -> void:
@@ -92,6 +127,8 @@ func spawn_wave(index: int) -> void:
 
 	wave_started.emit(index, waves.size())
 	EventBus.wave_started.emit(index, waves.size())
+	if NetworkManager != null and NetworkManager.is_host() and NetworkManager.client_peer_id > 0:
+		NetworkManager.sync_wave_state.rpc_id(NetworkManager.client_peer_id, index, waves.size(), elapsed_time, "start")
 	if wave_banner != null:
 		wave_banner.show_wave_start(index + 1, waves.size())
 
@@ -111,6 +148,8 @@ func _on_wave_cleared() -> void:
 	if current_wave_index + 1 < waves.size():
 		is_intermission = true
 		intermission_timer = WAVE_INTERVAL
+		if NetworkManager != null and NetworkManager.is_host() and NetworkManager.client_peer_id > 0:
+			NetworkManager.sync_wave_state.rpc_id(NetworkManager.client_peer_id, current_wave_index, waves.size(), elapsed_time, "intermission")
 		if wave_banner != null:
 			wave_banner.show_intermission(
 				current_wave_index + 1,
@@ -122,5 +161,7 @@ func _on_wave_cleared() -> void:
 		_timer_running = false
 		if wave_banner != null:
 			wave_banner.show_stage_clear()
+		if NetworkManager != null and NetworkManager.is_host():
+			NetworkManager.notify_stage_victory(elapsed_time)
 		all_waves_completed.emit()
 		EventBus.stage_cleared.emit()

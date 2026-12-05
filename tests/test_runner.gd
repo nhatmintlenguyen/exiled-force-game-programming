@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/TestRunner.tscn
 ## Thoát với mã 0 nếu tất cả đạt, 1 nếu có lỗi hoặc thiếu phép kiểm tra.
 
-const EXPECTED_CHECKS := 171
+const EXPECTED_CHECKS := 178
 
 var _failures: int = 0
 var _checks: int = 0
@@ -50,6 +50,12 @@ var _boss_spiral_checked: bool = false
 var _boss_vent_checked: bool = false
 var _nav_test_stage: Node2D
 var _nav_test_player: PlayerTank
+var _coop_client_node: Node
+var _coop_client_mp: SceneMultiplayer
+var _coop_stage: Node2D
+var _coop_p1: PlayerTank
+var _coop_p2: PlayerTank
+var _coop_p2_start_x: float = 0.0
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
@@ -74,6 +80,7 @@ func _ready() -> void:
 	_test_enemy_fsm()
 	_test_f17_game_manager()
 	_test_f19_audio_manager()
+	_test_f14_coop_lobby()
 	_arena = load("res://scenes/stages/TestArena.tscn").instantiate()
 	add_child(_arena)
 	_player = _arena.get_node("PlayerTank") as PlayerTank
@@ -465,8 +472,30 @@ func _test_f19_audio_manager() -> void:
 	_check(m_menu and m_combat and m_boss and mute_on and mute_off,
 		"AudioManager chuyển đúng BGM (menu/combat/boss) và bật/tắt mute kênh Master")
 
+
+func _test_f14_coop_lobby() -> void:
+	print("F-14: CoopLobby UI và cấu hình ENet mặc định")
+	NetworkManager.disconnect_session()
+	var lobby := (load("res://scenes/ui/CoopLobby.tscn") as PackedScene).instantiate() as CoopLobby
+	add_child(lobby)
+	var init_ok := (
+		lobby.ip_input.text == "127.0.0.1"
+		and lobby.port_input.text == "7777"
+		and lobby.stage_label.text.begins_with("02")
+		and lobby.deploy_btn.visible == false
+	)
+	lobby.next_stage_btn.pressed.emit()
+	var stage_ok := NetworkManager.selected_stage_id == 3 and lobby.stage_label.text.begins_with("03")
+	NetworkManager.set_lobby_stage(2)
+	remove_child(lobby)
+	lobby.queue_free()
+	_check(init_ok and stage_ok,
+		"CoopLobby hiển thị đầy đủ P1 Olive / P2 Cobalt, IP 127.0.0.1:7777 và chọn màn chiến dịch")
+
 func _physics_process(_delta: float) -> void:
 	_frame += 1
+	if _coop_client_mp != null and _coop_client_mp.has_multiplayer_peer():
+		_coop_client_mp.poll()
 	if _frame == 3:
 		print("F-03: bắn pháo động năng")
 		_player.turret.global_rotation = _fire_angle
@@ -1454,6 +1483,77 @@ func _physics_process(_delta: float) -> void:
 			ObjectPoolManager.release(shell)
 		remove_child(_nav_test_stage)
 		_nav_test_stage.queue_free()
+
+		print("F-14, F-15 & F-16: ENet Loopback Co-op, P2 Cobalt, Spectate khi bị loại và chỉ thua khi cả 2 chết")
+		var host_err := NetworkManager.host_game(17777)
+		_coop_client_node = Node.new()
+		_coop_client_node.name = "LoopbackClientNode"
+		add_child(_coop_client_node)
+		var client_receiver := LoopbackClientReceiver.new()
+		client_receiver.name = "NetworkManager"
+		_coop_client_node.add_child(client_receiver)
+		_coop_client_mp = SceneMultiplayer.new()
+		get_tree().set_multiplayer(_coop_client_mp, _coop_client_node.get_path())
+		var client_peer := ENetMultiplayerPeer.new()
+		var cli_err := client_peer.create_client("127.0.0.1", 17777)
+		_coop_client_mp.multiplayer_peer = client_peer
+		_check(host_err == OK and cli_err == OK, "F-14: Khởi tạo cặp Host & Client ENet UDP loopback cổng 17777 thành công")
+	elif _frame == 1605:
+		_check(
+			NetworkManager.is_peer_ready_to_deploy() and NetworkManager.client_peer_id > 0,
+			"F-14: Peer Client kết nối qua ENet UDP tới Host và được gán peer ID"
+		)
+		_coop_stage = (load("res://scenes/stages/DropzoneTrial.tscn") as PackedScene).instantiate()
+		add_child(_coop_stage)
+		var wd := _coop_stage.get_node("WaveDirector") as WaveDirector
+		wd.set_physics_process(false)
+		for enemy in wd.alive_enemies:
+			if is_instance_valid(enemy):
+				enemy.set_physics_process(false)
+		_coop_p1 = _coop_stage.get_node_or_null("PlayerTank") as PlayerTank
+		_coop_p2 = _coop_stage.get_node_or_null("PlayerTank2") as PlayerTank
+		_coop_p2_start_x = _coop_p2.global_position.x if _coop_p2 != null else 0.0
+		_coop_p2.apply_remote_input(Vector2.RIGHT, 0.0, false, false, false)
+		_check(
+			_coop_p1 != null and _coop_p2 != null
+			and _coop_p1.hull.texture == PlayerTank.P1_HULL_TEXTURE
+			and _coop_p2.hull.texture == PlayerTank.P2_HULL_TEXTURE
+			and _coop_p2.is_remote_controlled
+			and NetworkManager.alive_player_count() == 2,
+			"F-14: Trong Co-op, Host sinh P1 olive + P2 cobalt nhận input từ Client (2 xe sống)"
+		)
+	elif _frame == 1612:
+		_coop_p2.apply_remote_input(Vector2.ZERO, 0.0, false, false, false)
+		var p2_moved := _coop_p2.global_position.x > _coop_p2_start_x + 4.0
+		var coop_result := _coop_stage.get_node("HUDLayer/StageResultHUD") as StageResultHUD
+		_coop_p1.take_damage(20.0)
+		_check(
+			p2_moved and _coop_p1.is_eliminated and not _coop_p1.visible
+			and NetworkManager.alive_player_count() == 1
+			and not coop_result.result_panel.visible,
+			"F-15 & F-16: Khi P1 bị loại ở Co-op, xe P1 nổ & ẩn không hồi sinh nhưng màn vẫn tiếp tục với P2"
+		)
+		_coop_p2.take_damage(20.0)
+		_check(
+			_coop_p2.is_eliminated and NetworkManager.alive_player_count() == 0
+			and coop_result.result_panel.visible and coop_result.outcome_title.text == "MISSION FAILED",
+			"F-16 (Co-op): Khi cả hai người chơi P1 + P2 đều bị loại mới kích hoạt MISSION FAILED"
+		)
+		if _coop_client_mp.multiplayer_peer != null:
+			_coop_client_mp.multiplayer_peer.close()
+	elif _frame == 1625:
+		var dropped_to_solo := not NetworkManager.is_coop() and NetworkManager.client_peer_id == 0
+		_check(dropped_to_solo, "F-14: Khi Client rớt mạng ENet, Host tự chuyển mượt về chế độ Solo")
+		for shell in ObjectPoolManager.active_projectiles.duplicate():
+			ObjectPoolManager.release(shell)
+		remove_child(_coop_stage)
+		_coop_stage.queue_free()
+		_coop_client_mp.multiplayer_peer = null
+		get_tree().set_multiplayer(null, _coop_client_node.get_path())
+		remove_child(_coop_client_node)
+		_coop_client_node.queue_free()
+		_coop_client_mp = null
+		NetworkManager.disconnect_session()
 		AudioManager.play_music("")
 		AudioManager.reset_tracking_for_test()
 		GameManager.reset_progress()
@@ -1463,5 +1563,40 @@ func _physics_process(_delta: float) -> void:
 			print("LỖI: chạy %d phép kiểm tra, kỳ vọng %d (có phép kiểm tra bị bỏ qua)" % [_checks, EXPECTED_CHECKS])
 			_failures += 1
 		get_tree().quit(1 if _failures > 0 else 0)
-	elif _frame == 1367:
-		pass
+
+
+class LoopbackClientReceiver extends Node:
+	@rpc("authority", "call_remote", "reliable")
+	func sync_lobby_stage(_stage_id: int) -> void: pass
+	@rpc("authority", "call_local", "reliable")
+	func sync_enter_stage(_stage_id: int, _p2_peer_id: int) -> void: pass
+	@rpc("authority", "call_local", "reliable")
+	func sync_return_to_lobby() -> void: pass
+	@rpc("any_peer", "call_remote", "unreliable_ordered")
+	func submit_client_input(_d: Vector2, _a: float, _f: bool, _ds: int, _bs: int) -> void: pass
+	@rpc("authority", "call_remote", "unreliable_ordered")
+	func sync_player_state(_p: int, _pos: Vector2, _rot: float, _vel: Vector2) -> void: pass
+	@rpc("authority", "call_remote", "unreliable_ordered")
+	func sync_enemies_state(_batch: Array) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_spawn_enemy(_eid: int, _sp: String, _pos: Vector2) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_enemy_destroyed(_eid: int) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_fire_projectile(_p: Vector2, _d: Vector2, _s: float, _fp: bool, _dmg: float, _pc: bool) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_deploy_bomb(_pos: Vector2) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_bomb_detonated(_pos: Vector2) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_break_wall_destroyed(_pos: Vector2) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_health_update(_p: int, _c: float, _m: float) -> void: pass
+	@rpc("authority", "call_local", "reliable")
+	func sync_tank_destroyed(_p: int) -> void: pass
+	@rpc("authority", "call_remote", "reliable")
+	func sync_wave_state(_wi: int, _tw: int, _el: float, _st: String) -> void: pass
+	@rpc("authority", "call_local", "reliable")
+	func sync_stage_victory(_el: float) -> void: pass
+	@rpc("authority", "call_local", "reliable")
+	func sync_stage_failed() -> void: pass

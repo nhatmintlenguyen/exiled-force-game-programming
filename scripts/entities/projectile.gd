@@ -20,6 +20,7 @@ const IMPACT_EFFECT_SCENE: PackedScene = preload(
 
 var is_player_shell: bool = true
 var is_piercing: bool = false
+var is_visual_only: bool = false
 var ricochets_used: int = 0
 @export var damage: float = 1.0
 
@@ -76,6 +77,7 @@ func activate(
 func deactivate() -> void:
 	_clear_collision_exceptions()
 	is_piercing = false
+	is_visual_only = false
 	damage = 1.0
 	visible = false
 	velocity = Vector2.ZERO
@@ -106,12 +108,15 @@ func _physics_process(delta: float) -> void:
 	if collision == null:
 		return
 	var collider := collision.get_collider() as CollisionObject2D
-	if _try_detonate_bomb(collider):
+	if collider != null and (collider.collision_layer & Constants.LAYER_BOMB) != 0:
+		if not is_visual_only:
+			_try_detonate_bomb(collider)
 		_explode()
 		return
 
 	if collider != null and collider.has_method("take_damage"):
-		collider.call("take_damage", damage)
+		if not is_visual_only:
+			collider.call("take_damage", damage)
 		_explode()
 		return
 
@@ -132,7 +137,8 @@ func _physics_process(delta: float) -> void:
 			if second_collision != null:
 				var second_collider := second_collision.get_collider() as CollisionObject2D
 				if second_collider != null and second_collider.has_method("take_damage"):
-					second_collider.call("take_damage", damage)
+					if not is_visual_only:
+						second_collider.call("take_damage", damage)
 				elif AudioManager != null:
 					AudioManager.play_sfx("shell_impact", -4.0)
 				_explode()
@@ -152,12 +158,15 @@ func _process_piercing_motion(motion: Vector2) -> void:
 		if collision == null:
 			return
 		var collider := collision.get_collider() as CollisionObject2D
-		if _try_detonate_bomb(collider):
+		if collider != null and (collider.collision_layer & Constants.LAYER_BOMB) != 0:
+			if not is_visual_only:
+				_try_detonate_bomb(collider)
 			_add_pierce_exception(collider)
 			remaining = collision.get_remainder()
 			continue
 		if collider != null and collider.has_method("take_damage"):
-			collider.call("take_damage", damage)
+			if not is_visual_only:
+				collider.call("take_damage", damage)
 			_add_pierce_exception(collider)
 			remaining = collision.get_remainder()
 			continue

@@ -80,3 +80,8 @@ const COLOR_BREAK_WALL := Color("f2b36b")
 const COLOR_OUTLINE := Color("26354a")
 const COLOR_PLAYER_BULLET := Color("1d5fe0")
 const COLOR_ENEMY_BULLET := Color("e5173f")
+
+# Mạng Co-op ENet (GDD mục 4 & 8)
+const NET_PORT := 7777
+const NET_SYNC_INTERVAL := 0.05      # 20 Hz transform sync
+const NET_CORRECTION_THRESHOLD := 4.0 # px ngưỡng hiệu chỉnh client prediction

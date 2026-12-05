@@ -28,6 +28,13 @@ func _ready() -> void:
 		_update_icons(_icons.size())
 
 
+func bind_player(player: PlayerTank) -> void:
+	_player = player
+	if is_instance_valid(_player) and _player.bombs != null:
+		_ensure_slot_count(_player.bombs.capacity)
+		_update_icons(_player.bombs.remaining_count())
+
+
 func _process(delta: float) -> void:
 	HudStyle.update_hud_fade(self, delta)
 

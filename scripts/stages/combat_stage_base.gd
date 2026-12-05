@@ -12,6 +12,8 @@ const SNIPER_SCENE := "res://scenes/entities/SniperStrider.tscn"
 func _ready() -> void:
 	if AudioManager != null:
 		AudioManager.play_music("combat")
+	if NetworkManager != null:
+		NetworkManager.bind_stage(self)
 	wave_director.waves = _configure_waves()
 	wave_director.start()
 

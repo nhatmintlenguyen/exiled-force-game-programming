@@ -27,11 +27,14 @@ enum Outcome { NONE, VICTORY, DEFEAT, PAUSED }
 @onready var _player: PlayerTank = get_node_or_null(player_path) as PlayerTank
 
 var current_outcome: int = Outcome.NONE
+var spectate_banner: Panel
+var _spectate_label: Label
 
 
 func _ready() -> void:
 	GameManager.current_stage_id = stage_id
 	result_panel.visible = false
+	_build_spectate_banner()
 	stages_quick_button.pressed.connect(_on_stages_pressed)
 	next_button.pressed.connect(_on_next_pressed)
 	retry_button.pressed.connect(_on_retry_pressed)
@@ -50,6 +53,33 @@ func _ready() -> void:
 		if _wave_director.current_wave_index >= 0 and not _wave_director.waves.is_empty():
 			_on_wave_started(_wave_director.current_wave_index, _wave_director.waves.size())
 	EventBus.player_died.connect(_on_player_died)
+	EventBus.player_eliminated.connect(_on_player_eliminated)
+	if NetworkManager != null:
+		NetworkManager.stage_victory_synced.connect(_on_network_victory)
+		NetworkManager.stage_failed_synced.connect(_show_defeat_panel)
+
+
+func _build_spectate_banner() -> void:
+	spectate_banner = Panel.new()
+	spectate_banner.name = "SpectateBanner"
+	spectate_banner.visible = false
+	spectate_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spectate_banner.position = Vector2(180.0, 8.0)
+	spectate_banner.size = Vector2(280.0, 24.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.149, 0.208, 0.29, 0.88)
+	sb.border_color = Color("E5173F")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	spectate_banner.add_theme_stylebox_override("panel", sb)
+	_spectate_label = Label.new()
+	_spectate_label.size = spectate_banner.size
+	_spectate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_spectate_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_spectate_label.add_theme_color_override("font_color", Color.WHITE)
+	_spectate_label.add_theme_font_size_override("font_size", 9)
+	spectate_banner.add_child(_spectate_label)
+	add_child(spectate_banner)
 
 
 func _on_wave_started(wave_index: int, total_waves: int) -> void:
@@ -78,13 +108,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_stage_victory() -> void:
+	var elapsed := _wave_director.elapsed_time if _wave_director != null else 0.0
+	_show_victory_panel(elapsed)
+
+
+func _on_network_victory(elapsed: float) -> void:
+	if not is_inside_tree():
+		return
+	if NetworkManager != null and NetworkManager.is_client():
+		_show_victory_panel(elapsed)
+
+
+func _show_victory_panel(elapsed: float) -> void:
 	if current_outcome == Outcome.VICTORY or current_outcome == Outcome.DEFEAT:
 		return
 	current_outcome = Outcome.VICTORY
+	if spectate_banner != null:
+		spectate_banner.visible = false
 	_freeze_combat()
 	if AudioManager != null:
 		AudioManager.play_sfx("stage_clear")
-	var elapsed := _wave_director.elapsed_time if _wave_director != null else 0.0
 	var record := GameManager.record_stage_clear(stage_id, elapsed)
 	var earned := int(record["stars"])
 	var best := int(record["best_stars"])
@@ -102,17 +145,44 @@ func _on_stage_victory() -> void:
 		elapsed, best, thresholds.x, thresholds.y
 	]
 
-	next_button.visible = GameManager.is_stage_implemented(stage_id + 1)
-	retry_button.visible = true
-	stages_button.visible = true
+	var is_client_coop := NetworkManager != null and NetworkManager.is_client()
+	next_button.visible = GameManager.is_stage_implemented(stage_id + 1) and not is_client_coop
+	retry_button.visible = not is_client_coop
+	stages_button.visible = not is_client_coop
+	if is_client_coop:
+		stats_label.text += "  •  WAITING FOR HOST"
 	resume_button.visible = false
 	result_panel.visible = true
 
 
+func _on_player_eliminated(p_index: int) -> void:
+	if not is_inside_tree() or NetworkManager == null or not NetworkManager.is_coop():
+		return
+	if current_outcome != Outcome.NONE:
+		return
+	if p_index == NetworkManager.local_player_index and NetworkManager.alive_player_count() > 0:
+		if spectate_banner != null and _spectate_label != null:
+			var ally := 2 if p_index == 1 else 1
+			_spectate_label.text = "P%d DESTROYED — SPECTATING P%d (NO RESPAWN)" % [p_index, ally]
+			spectate_banner.visible = true
+
+
 func _on_player_died() -> void:
+	if not is_inside_tree():
+		return
+	if NetworkManager != null and NetworkManager.is_coop():
+		return
+	_show_defeat_panel()
+
+
+func _show_defeat_panel() -> void:
+	if not is_inside_tree():
+		return
 	if current_outcome == Outcome.VICTORY or current_outcome == Outcome.DEFEAT:
 		return
 	current_outcome = Outcome.DEFEAT
+	if spectate_banner != null:
+		spectate_banner.visible = false
 	if _wave_director != null:
 		_wave_director.mark_stage_failed()
 	_freeze_combat()
@@ -126,11 +196,18 @@ func _on_player_died() -> void:
 	stars_label.visible = true
 	stars_label.text = "☆☆☆"
 	stars_label.add_theme_color_override("font_color", Color("60748C"))
-	stats_label.text = "CHASSIS DESTROYED — RETRY OR CHOOSE ANOTHER STAGE"
+	var is_coop := NetworkManager != null and NetworkManager.is_coop()
+	var is_client_coop := NetworkManager != null and NetworkManager.is_client()
+	if is_client_coop:
+		stats_label.text = "BOTH UNITS DESTROYED — WAITING FOR HOST TO RETRY"
+	elif is_coop:
+		stats_label.text = "BOTH UNITS DESTROYED — RETRY OR RETURN TO LOBBY"
+	else:
+		stats_label.text = "CHASSIS DESTROYED — RETRY OR CHOOSE ANOTHER STAGE"
 
 	next_button.visible = false
-	retry_button.visible = true
-	stages_button.visible = true
+	retry_button.visible = not is_client_coop
+	stages_button.visible = not is_client_coop
 	resume_button.visible = false
 	result_panel.visible = true
 
@@ -165,6 +242,10 @@ func _on_resume_pressed() -> void:
 func _freeze_combat() -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.set_input_locked(true)
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group("tactical_actors"):
+			if node is PlayerTank:
+				(node as PlayerTank).set_input_locked(true)
 	if _wave_director != null:
 		for enemy in _wave_director.alive_enemies:
 			if is_instance_valid(enemy):
@@ -181,22 +262,37 @@ func _format_stars(earned: int) -> String:
 func _on_next_pressed() -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_click")
+	if NetworkManager != null and NetworkManager.is_host():
+		NetworkManager.start_coop_stage(stage_id + 1)
+		return
 	GameManager.go_to_stage(stage_id + 1)
 
 
 func _on_retry_pressed() -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_click")
+	if NetworkManager != null and NetworkManager.is_host():
+		NetworkManager.start_coop_stage(stage_id)
+		return
 	GameManager.retry_current_stage()
 
 
 func _on_stages_pressed() -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_click")
+	if NetworkManager != null and NetworkManager.is_coop():
+		if NetworkManager.is_host():
+			NetworkManager.return_to_lobby()
+		else:
+			NetworkManager.disconnect_session()
+			GameManager.go_to_main_menu()
+		return
 	GameManager.go_to_stage_select()
 
 
 func _on_menu_pressed() -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_click")
+	if NetworkManager != null and NetworkManager.is_coop():
+		NetworkManager.disconnect_session()
 	GameManager.go_to_main_menu()

@@ -8,6 +8,8 @@ const WALL_LOS_MASK := Constants.LAYER_SOLID_WALL | Constants.LAYER_BREAK_WALL
 @export var max_health: float = 2.0
 @export var move_speed: float = 120.0
 
+var is_network_proxy: bool = false
+
 var health: HealthComponent:
 	get:
 		if health == null:
@@ -53,10 +55,47 @@ func _ensure_health() -> void:
 
 
 func take_damage(amount: float) -> bool:
+	if is_network_proxy:
+		return false
 	_ensure_health()
 	if health:
 		return health.take_damage(amount)
 	return false
+
+
+func set_network_proxy(enabled: bool) -> void:
+	is_network_proxy = enabled
+	set_physics_process(not enabled)
+
+
+func apply_network_snapshot(
+	pos: Vector2, aim_angle: float, frame_idx: int,
+	cur_hp: float, max_hp: float, state_val: int,
+	_venting: bool = false, _phase: int = 1
+) -> void:
+	global_position = pos
+	if "_aim_angle" in self:
+		set("_aim_angle", aim_angle)
+	if sprite != null:
+		sprite.frame = frame_idx
+		if state_val != EnemyFSM.State.SPAWN:
+			sprite.modulate = Color.WHITE
+	if health != null:
+		health.max_health = max_hp
+		health.current_health = cur_hp
+	if fsm != null:
+		fsm.state = state_val
+	queue_redraw()
+
+
+func force_remote_destroyed() -> void:
+	if fsm != null:
+		fsm.transition_to(EnemyFSM.State.DESTROYED)
+	if AudioManager != null:
+		AudioManager.play_sfx("enemy_explode")
+	died.emit(self)
+	_spawn_explosion()
+	queue_free()
 
 
 func _on_health_depleted() -> void:
@@ -91,7 +130,7 @@ func _find_nearest_player() -> PlayerTank:
 		var node: Node = stack.pop_back()
 		if node is PlayerTank:
 			var pt := node as PlayerTank
-			if is_instance_valid(pt) and pt.health.current_health > 0.0:
+			if is_instance_valid(pt) and not pt.is_eliminated and pt.health.current_health > 0.0:
 				var d := global_position.distance_squared_to(pt.global_position)
 				if d < best_dist_sq:
 					best_dist_sq = d

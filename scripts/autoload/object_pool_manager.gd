@@ -30,6 +30,8 @@ func spawn_projectile(
 	shell.reparent(projectile_layer, false)
 	active_projectiles.append(shell)
 	shell.activate(pos, dir, speed, from_player, damage, piercing)
+	if NetworkManager != null and NetworkManager.is_host() and not shell.is_visual_only:
+		NetworkManager.broadcast_fire_projectile(pos, dir, speed, from_player, damage, piercing)
 	return shell
 
 func release(shell: Projectile) -> void:

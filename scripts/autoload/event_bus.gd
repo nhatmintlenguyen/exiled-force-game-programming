@@ -20,6 +20,10 @@ signal player_bomb_deployed(bomb: Bomb)
 # Máu người chơi
 signal player_health_changed(current: float, max_health: float)
 signal player_died
+signal player_eliminated(player_index: int)
+
+# Co-op ENet
+signal coop_session_changed
 
 # Wave và Màn chơi (F-09)
 signal wave_started(wave_index: int, total_waves: int)

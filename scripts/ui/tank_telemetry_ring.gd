@@ -38,15 +38,22 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	ready_flash_timer = maxf(0.0, ready_flash_timer - delta)
+	var parent := get_parent() as PlayerTank
+	if parent != null and NetworkManager != null and NetworkManager.is_coop():
+		_sync_initial_state_from_parent()
 	queue_redraw()
 
 
 func _draw() -> void:
+	var parent := get_parent() as PlayerTank
+	if parent != null and parent.is_eliminated:
+		return
 	_draw_stamina_arc()
 	_draw_armor_pips()
 	if is_reloading:
 		_draw_reload_arc()
-	_draw_tactical_crosshair()
+	if parent == null or parent.is_local_controlled():
+		_draw_tactical_crosshair()
 
 
 func _sync_initial_state_from_parent() -> void:
@@ -70,12 +77,35 @@ func _sync_initial_state_from_parent() -> void:
 
 
 func _connect_event_bus() -> void:
-	EventBus.player_health_changed.connect(_on_player_health_changed)
-	EventBus.player_stamina_changed.connect(_on_player_stamina_changed)
-	EventBus.player_ammo_changed.connect(_on_player_ammo_changed)
-	EventBus.player_reload_started.connect(_on_player_reload_started)
-	EventBus.player_reload_progress.connect(_on_player_reload_progress)
-	EventBus.player_reload_completed.connect(_on_player_reload_completed)
+	EventBus.player_health_changed.connect(func(c: float, m: float):
+		if _allows_global_event():
+			_on_player_health_changed(c, m)
+	)
+	EventBus.player_stamina_changed.connect(func(r: float):
+		if _allows_global_event():
+			_on_player_stamina_changed(r)
+	)
+	EventBus.player_ammo_changed.connect(func(c: int, m: int):
+		if _allows_global_event():
+			_on_player_ammo_changed(c, m)
+	)
+	EventBus.player_reload_started.connect(func(d: float):
+		if _allows_global_event():
+			_on_player_reload_started(d)
+	)
+	EventBus.player_reload_progress.connect(func(p: float):
+		if _allows_global_event():
+			_on_player_reload_progress(p)
+	)
+	EventBus.player_reload_completed.connect(func():
+		if _allows_global_event():
+			_on_player_reload_completed()
+	)
+
+
+func _allows_global_event() -> bool:
+	var parent := get_parent() as PlayerTank
+	return parent == null or parent.is_local_controlled()
 
 
 func _on_player_health_changed(current: float, max_health: float) -> void:

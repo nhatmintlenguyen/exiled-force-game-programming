@@ -24,6 +24,7 @@ EventBus="*res://scripts/autoload/event_bus.gd"
 ObjectPoolManager="*res://scripts/autoload/object_pool_manager.gd"
 GameManager="*res://scripts/autoload/game_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+NetworkManager="*res://scripts/network/network_manager.gd"
 
 [display]
 

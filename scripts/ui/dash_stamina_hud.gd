@@ -35,6 +35,14 @@ func _ready() -> void:
 	_apply_stamina(initial_ratio, false)
 
 
+func bind_player(player: PlayerTank) -> void:
+	_player = player
+	if is_instance_valid(_player) and _player.dash != null:
+		var ratio := _player.dash.stamina_ratio()
+		_was_ready = ratio >= 1.0
+		_apply_stamina(ratio, false)
+
+
 func _process(delta: float) -> void:
 	HudStyle.update_hud_fade(self, delta)
 	if _ready_flash_time <= 0.0 or _frame_style == null:

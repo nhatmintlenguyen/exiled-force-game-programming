@@ -7,19 +7,22 @@ signal bomb_deployed(bomb: Bomb)
 const BOMB_SCENE: PackedScene = preload("res://scenes/projectiles/Bomb.tscn")
 
 @export var capacity: int = Constants.BOMB_COUNT
+@export var emit_global_hud: bool = true
 
 var _remaining: int = 0
 
 
 func _ready() -> void:
 	_remaining = capacity
-	EventBus.player_bombs_changed.emit(_remaining, capacity)
+	if emit_global_hud:
+		EventBus.player_bombs_changed.emit(_remaining, capacity)
 
 
 func set_capacity(new_capacity: int) -> void:
 	capacity = maxi(0, new_capacity)
 	_remaining = capacity
-	EventBus.player_bombs_changed.emit(_remaining, capacity)
+	if emit_global_hud:
+		EventBus.player_bombs_changed.emit(_remaining, capacity)
 
 
 func can_deploy() -> bool:
@@ -41,8 +44,11 @@ func try_deploy(spawn_position: Vector2) -> Bomb:
 	_remaining -= 1
 	bombs_changed.emit(_remaining)
 	bomb_deployed.emit(bomb)
-	EventBus.player_bombs_changed.emit(_remaining, capacity)
-	EventBus.player_bomb_deployed.emit(bomb)
+	if emit_global_hud:
+		EventBus.player_bombs_changed.emit(_remaining, capacity)
+		EventBus.player_bomb_deployed.emit(bomb)
+	if NetworkManager != null and NetworkManager.is_host():
+		NetworkManager.broadcast_deploy_bomb(spawn_position)
 	return bomb
 
 

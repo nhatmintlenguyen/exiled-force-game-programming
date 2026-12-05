@@ -12,6 +12,8 @@ const GUNCARRIER_SCENE := "res://scenes/entities/Guncarrier.tscn"
 func _ready() -> void:
 	if AudioManager != null:
 		AudioManager.play_music("combat")
+	if NetworkManager != null:
+		NetworkManager.bind_stage(self)
 	wave_director.waves = [
 		[
 			{ "scene": STALKER_SCENE, "position": Vector2(540, 90) },

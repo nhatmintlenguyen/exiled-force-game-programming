@@ -14,12 +14,14 @@ const EXPLOSION_SCENE: PackedScene = preload(
 var fuse_remaining: float = 0.0
 var _elapsed: float = 0.0
 var _detonated: bool = false
+var is_visual_only: bool = false
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
+	add_to_group("active_bombs")
 	fuse_remaining = fuse_time
 	queue_redraw()
 
@@ -28,6 +30,8 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	fuse_remaining = maxf(0.0, fuse_remaining - delta)
 	_update_flash()
+	if is_visual_only:
+		return
 	if fuse_remaining <= 0.0:
 		detonate()
 
@@ -54,6 +58,9 @@ func _update_flash() -> void:
 
 ## Có thể được gọi bởi timer hoặc Projectile khi đạn chạm bomb.
 func detonate() -> void:
+	if is_visual_only:
+		detonate_visual_only()
+		return
 	if _detonated:
 		return
 	_detonated = true
@@ -63,6 +70,22 @@ func detonate() -> void:
 
 	_apply_blast_damage()
 	_destroy_break_walls()
+	_spawn_explosion()
+	if AudioManager != null:
+		AudioManager.play_sfx("bomb_explode")
+	if NetworkManager != null and NetworkManager.is_host():
+		NetworkManager.broadcast_bomb_detonated(global_position)
+	detonated.emit()
+	queue_free()
+
+
+func detonate_visual_only() -> void:
+	if _detonated:
+		return
+	_detonated = true
+	set_physics_process(false)
+	collision_layer = 0
+	collision_shape.set_deferred("disabled", true)
 	_spawn_explosion()
 	if AudioManager != null:
 		AudioManager.play_sfx("bomb_explode")

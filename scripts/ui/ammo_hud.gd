@@ -38,6 +38,15 @@ func _ready() -> void:
 		reload_bar.visible = false
 
 
+func bind_player(player: PlayerTank) -> void:
+	_player = player
+	if is_instance_valid(_player) and _player.weapon != null:
+		_ensure_slot_count(_player.weapon.magazine_size)
+		_update_icons(_player.weapon.ammo_count())
+		reload_bar.visible = _player.weapon.is_reloading()
+		reload_bar.value = _player.weapon.reload_progress() * 100.0
+
+
 func _process(delta: float) -> void:
 	HudStyle.update_hud_fade(self, delta)
 

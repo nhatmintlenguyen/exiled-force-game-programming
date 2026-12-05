@@ -23,5 +23,7 @@ func destroy_by_bomb() -> void:
 	explosion.global_position = global_position
 	if AudioManager != null:
 		AudioManager.play_sfx("wall_break", -1.0)
+	if NetworkManager != null and NetworkManager.is_host():
+		NetworkManager.broadcast_break_wall_destroyed(global_position)
 	destroyed.emit()
 	queue_free()

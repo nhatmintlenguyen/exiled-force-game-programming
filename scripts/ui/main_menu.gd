@@ -7,6 +7,7 @@ extends Control
 @onready var stars_label: Label = $CardPanel/LeftColumn/StarsLabel
 @onready var continue_button: Button = $CardPanel/ButtonColumn/ContinueButton
 @onready var choose_stage_button: Button = $CardPanel/ButtonColumn/ChooseStageButton
+@onready var coop_button: Button = $CardPanel/ButtonColumn/CoopButton
 @onready var upgrades_button: Button = $CardPanel/ButtonColumn/UpgradesButton
 @onready var new_campaign_button: Button = $CardPanel/ButtonColumn/NewCampaignButton
 @onready var sandbox_button: Button = $CardPanel/ButtonColumn/SandboxButton
@@ -18,6 +19,7 @@ func _ready() -> void:
 		AudioManager.play_music("menu")
 	continue_button.pressed.connect(_on_continue_pressed)
 	choose_stage_button.pressed.connect(_on_choose_stage_pressed)
+	coop_button.pressed.connect(_on_coop_pressed)
 	upgrades_button.pressed.connect(_on_upgrades_pressed)
 	new_campaign_button.pressed.connect(_on_new_campaign_pressed)
 	sandbox_button.pressed.connect(_on_sandbox_pressed)
@@ -45,6 +47,11 @@ func refresh() -> void:
 		stars_label.text = "STARS: 0 / 15 ★"
 		upgrades_button.text = "UPGRADES"
 		new_campaign_button.visible = false
+	if NetworkManager != null and not NetworkManager.disconnect_error.is_empty():
+		status_label.text = NetworkManager.disconnect_error
+		status_label.add_theme_color_override("font_color", Color("E5173F"))
+	else:
+		status_label.add_theme_color_override("font_color", Color("26354A"))
 
 
 func _on_continue_pressed() -> void:
@@ -57,6 +64,12 @@ func _on_choose_stage_pressed() -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_click")
 	GameManager.go_to_stage_select()
+
+
+func _on_coop_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_click")
+	GameManager.go_to_coop_lobby()
 
 
 func _on_upgrades_pressed() -> void:

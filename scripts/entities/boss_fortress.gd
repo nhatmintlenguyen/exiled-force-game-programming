@@ -311,3 +311,16 @@ func _on_health_depleted() -> void:
 func _emit_status() -> void:
 	if health != null:
 		boss_status_changed.emit(health.current_health, max_health, phase, is_venting)
+
+
+func apply_network_snapshot(
+	pos: Vector2, aim_angle: float, frame_idx: int,
+	cur_hp: float, max_hp: float, state_val: int,
+	venting: bool = false, cur_phase: int = 1
+) -> void:
+	is_venting = venting
+	phase = cur_phase
+	if sprite != null:
+		sprite.texture = VENT_TEXTURE if venting else NORMAL_TEXTURE
+	super.apply_network_snapshot(pos, aim_angle, frame_idx, cur_hp, max_hp, state_val, venting, cur_phase)
+	_emit_status()

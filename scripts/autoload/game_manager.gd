@@ -6,6 +6,7 @@ extends Node
 const MAIN_MENU_SCENE := "res://scenes/ui/MainMenu.tscn"
 const STAGE_SELECT_SCENE := "res://scenes/ui/StageSelectMenu.tscn"
 const UPGRADE_TREE_SCENE := "res://scenes/ui/UpgradeTree.tscn"
+const COOP_LOBBY_SCENE := "res://scenes/ui/CoopLobby.tscn"
 const STORY_INTRO_SCENE := "res://scenes/ui/StoryIntro.tscn"
 const TEST_ARENA_SCENE := "res://scenes/stages/TestArena.tscn"
 const DEFAULT_SAVE_PATH := "user://save_progress.cfg"
@@ -379,6 +380,11 @@ func go_to_stage_select() -> void:
 func go_to_upgrade_tree() -> void:
 	_cleanup_active_projectiles()
 	get_tree().change_scene_to_file(UPGRADE_TREE_SCENE)
+
+
+func go_to_coop_lobby() -> void:
+	_cleanup_active_projectiles()
+	get_tree().change_scene_to_file(COOP_LOBBY_SCENE)
 
 
 func go_to_story_intro() -> void:

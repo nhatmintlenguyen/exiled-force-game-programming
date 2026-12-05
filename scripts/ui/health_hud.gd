@@ -51,6 +51,11 @@ func _ready() -> void:
 	_on_health_changed(initial_current, initial_max)
 
 
+func bind_player(player: PlayerTank) -> void:
+	if is_instance_valid(player) and player.health != null:
+		_on_health_changed(player.health.current_health, player.health.max_health)
+
+
 func _process(delta: float) -> void:
 	HudStyle.update_hud_fade(self, delta)
 	if not _is_critical or _frame_style == null:
