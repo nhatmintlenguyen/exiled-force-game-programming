@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bi3frgia3elqb"]
 
-[ext_resource type="PackedScene" path="res://scenes/entities/PlayerTank.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://bp83ymfjfkviy" path="res://scenes/entities/PlayerTank.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/environment/BreakWall.tscn" id="2_break_wall"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DashStaminaHUD.tscn" id="3_dash_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/AmmoHUD.tscn" id="4_ammo_hud"]
+[ext_resource type="PackedScene" uid="uid://ds4hhobw7dt1r" path="res://scenes/ui/AmmoHUD.tscn" id="4_ammo_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/BombHUD.tscn" id="5_bomb_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HealthHUD.tscn" id="6_health_hud"]
 
@@ -32,24 +32,24 @@ offset_right = 640.0
 offset_bottom = 360.0
 color = Color(0.957, 0.937, 0.89, 1)
 
-[node name="BombLayer" type="Node2D" parent="." groups=["bomb_layer"]]
+[node name="BombLayer" type="Node2D" parent="." unique_id=713842525 groups=["bomb_layer"]]
 z_index = 10
 
-[node name="ProjectileLayer" type="Node2D" parent="." groups=["projectile_layer"]]
+[node name="ProjectileLayer" type="Node2D" parent="." unique_id=1052955068 groups=["projectile_layer"]]
 z_index = 20
 
-[node name="EffectLayer" type="Node2D" parent="." groups=["effect_layer"]]
+[node name="EffectLayer" type="Node2D" parent="." unique_id=429917097 groups=["effect_layer"]]
 z_index = 30
 
-[node name="BreakWalls" type="Node2D" parent="."]
+[node name="BreakWalls" type="Node2D" parent="." unique_id=2079012130]
 
-[node name="BreakWallA" parent="BreakWalls" instance=ExtResource("2_break_wall")]
+[node name="BreakWallA" parent="BreakWalls" unique_id=789910745 instance=ExtResource("2_break_wall")]
 position = Vector2(220, 80)
 
-[node name="BreakWallB" parent="BreakWalls" instance=ExtResource("2_break_wall")]
+[node name="BreakWallB" parent="BreakWalls" unique_id=1667369157 instance=ExtResource("2_break_wall")]
 position = Vector2(220, 100)
 
-[node name="BreakWallC" parent="BreakWalls" instance=ExtResource("2_break_wall")]
+[node name="BreakWallC" parent="BreakWalls" unique_id=939663423 instance=ExtResource("2_break_wall")]
 position = Vector2(220, 120)
 
 [node name="Walls" type="Node2D" parent="." unique_id=864372980]
@@ -156,16 +156,16 @@ theme_override_colors/font_color = Color(0.149, 0.208, 0.29, 1)
 theme_override_font_sizes/font_size = 10
 text = "WASD: MOVE | MOUSE: AIM | LMB: FIRE | RMB: BOMB"
 
-[node name="HUDLayer" type="CanvasLayer" parent="."]
+[node name="HUDLayer" type="CanvasLayer" parent="." unique_id=311087911]
 layer = 10
 
-[node name="HealthHUD" parent="HUDLayer" instance=ExtResource("6_health_hud")]
+[node name="HealthHUD" parent="HUDLayer" unique_id=1437282689 instance=ExtResource("6_health_hud")]
 
-[node name="DashStaminaHUD" parent="HUDLayer" instance=ExtResource("3_dash_hud")]
+[node name="DashStaminaHUD" parent="HUDLayer" unique_id=216640149 instance=ExtResource("3_dash_hud")]
 player_path = NodePath("../../PlayerTank")
 
-[node name="AmmoHUD" parent="HUDLayer" instance=ExtResource("4_ammo_hud")]
+[node name="AmmoHUD" parent="HUDLayer" unique_id=407947640 instance=ExtResource("4_ammo_hud")]
 player_path = NodePath("../../PlayerTank")
 
-[node name="BombHUD" parent="HUDLayer" instance=ExtResource("5_bomb_hud")]
+[node name="BombHUD" parent="HUDLayer" unique_id=1217085324 instance=ExtResource("5_bomb_hud")]
 player_path = NodePath("../../PlayerTank")

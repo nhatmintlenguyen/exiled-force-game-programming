@@ -83,5 +83,5 @@ const COLOR_ENEMY_BULLET := Color("e5173f")
 
 # Mạng Co-op ENet (GDD mục 4 & 8)
 const NET_PORT := 7777
-const NET_SYNC_INTERVAL := 0.05      # 20 Hz transform sync
+const NET_SYNC_INTERVAL := 1.0 / 30.0 # 30 Hz transform sync
 const NET_CORRECTION_THRESHOLD := 4.0 # px ngưỡng hiệu chỉnh client prediction

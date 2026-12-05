@@ -2,7 +2,7 @@ extends Node
 ## NetworkManager (F-14, F-15, F-16): Điều phối Co-op 2 người qua ENet (UDP 7777).
 ## Mô hình Host có thẩm quyền (P1 olive là Host, P2 cobalt là Client):
 ## - Client gửi input 60 Hz & dự đoán di chuyển cục bộ.
-## - Host phát transform 20 Hz + RPC sự kiện chiến đấu, HP, loại người chơi & thắng/thua.
+## - Host phát transform 30 Hz + RPC sự kiện chiến đấu, HP, loại người chơi & thắng/thua.
 
 signal lobby_updated
 signal stage_victory_synced(elapsed: float)
